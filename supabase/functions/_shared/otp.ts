@@ -37,16 +37,24 @@ export const json = (status: number, body: Record<string, unknown>) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
-// Allowed countries: US (+1, 10 digits) and India (+91, 10 digits starting 6-9)
-const PHONE_RULES: RegExp[] = [
+// Allowed countries live in public.phone_countries (enabled rows), checked by
+// public.phone_is_allowed(). These rules (US, India) are used only when that
+// check can't run, so sign-in never goes down with it.
+const FALLBACK_PHONE_RULES: RegExp[] = [
   /^\+1\d{10}$/,
   /^\+91[6-9]\d{9}$/,
 ];
 
-export const normalizePhone = (value: unknown): string | null => {
+export const normalizePhone = async (value: unknown): Promise<string | null> => {
   if (typeof value !== "string") return null;
   const phone = value.replace(/[\s\-()]/g, "");
-  return PHONE_RULES.some((re) => re.test(phone)) ? phone : null;
+  if (!/^\+\d{6,15}$/.test(phone)) return null;
+  const { data, error } = await adminClient().rpc("phone_is_allowed", { p_phone: phone });
+  if (error) {
+    console.error("phone_is_allowed failed, using fallback rules", error.message);
+    return FALLBACK_PHONE_RULES.some((re) => re.test(phone)) ? phone : null;
+  }
+  return data === true ? phone : null;
 };
 
 export const generateOtp = (): string => {

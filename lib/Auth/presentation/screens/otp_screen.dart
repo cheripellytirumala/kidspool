@@ -12,6 +12,7 @@ import '../../../common/presentation/widgets/app_loader.dart';
 import '../../../common/presentation/widgets/app_icon.dart';
 import '../../core/constants/auth_assets.dart';
 import '../../core/constants/auth_styles.dart';
+import '../../domain/entities/phone_country.dart';
 import '../providers/auth_flow_provider.dart';
 import '../providers/otp_provider.dart';
 import '../widgets/otp_code_input.dart';
@@ -51,6 +52,9 @@ class _OtpBody extends StatelessWidget {
     final digits = context.select<AuthFlowProvider, String>(
       (flow) => flow.phoneDigits,
     );
+    final country = context.select<AuthFlowProvider, PhoneCountry>(
+      (flow) => flow.country,
+    );
     final isVerifying = context.select<OtpProvider, bool>(
       (otp) => otp.isVerifying,
     );
@@ -71,7 +75,8 @@ class _OtpBody extends StatelessWidget {
                 child: PhoneNumberView(
                   onSendOtp: () {},
                   field: PhoneFieldPreview(
-                    value: UsPhoneNumberFormatter.format(digits),
+                    value: country.formatField(digits),
+                    country: country,
                   ),
                 ),
               ),

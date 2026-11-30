@@ -10,5 +10,9 @@ abstract interface class AccountRepository {
 
   Future<Either<Failure, MyStatus>> getMyStatus();
 
+  /// Records (or clears) "Skip for now" on the license scan for this
+  /// account (`set_license_skipped`).
+  Future<Either<Failure, Unit>> setLicenseSkipped({required bool skipped});
+
   Future<void> signOut();
 }

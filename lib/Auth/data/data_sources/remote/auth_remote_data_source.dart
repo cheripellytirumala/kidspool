@@ -6,6 +6,7 @@ import '../../../../common/core/network/auth_token_provider.dart';
 import '../../../../common/core/utils/json_parser.dart';
 import '../../../core/constants/auth_api_constants.dart';
 import '../../../domain/entities/auth_requests.dart';
+import '../../../domain/entities/phone_country.dart';
 
 /// Throws only `AppException` subtypes; never returns raw JSON.
 abstract interface class AuthRemoteDataSource {
@@ -33,6 +34,11 @@ abstract interface class AuthRemoteDataSource {
   /// (`app_settings.license_auto_check`). True while the server has no
   /// `get_app_flags` yet.
   Future<bool> licenseAutoCheck();
+
+  /// Enabled sign-in countries (`public.phone_countries` via
+  /// `get_app_flags.phoneCountryRules`), in order. Null while the server
+  /// doesn't send them.
+  Future<List<PhoneCountry>?> phoneCountries();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -122,6 +128,29 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       );
     } on ServerException catch (e) {
       if (e.statusCode == 404 || e.data['code'] == 'PGRST202') return true;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<List<PhoneCountry>?> phoneCountries() async {
+    try {
+      return await _apiClient.rpc<List<PhoneCountry>?>(
+        AuthApiConstants.getAppFlags,
+        // Before sign-in: the anon key only.
+        skipAuth: true,
+        parser: (json) {
+          final list = json is Map ? json['phoneCountryRules'] : null;
+          if (list is! List) return null;
+          return [
+            for (final e in list)
+              if (e is Map)
+                ?PhoneCountry.fromJson(Map<String, dynamic>.from(e)),
+          ];
+        },
+      );
+    } on ServerException catch (e) {
+      if (e.statusCode == 404 || e.data['code'] == 'PGRST202') return null;
       rethrow;
     }
   }

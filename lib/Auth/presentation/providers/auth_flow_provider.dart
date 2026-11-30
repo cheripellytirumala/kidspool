@@ -9,10 +9,10 @@ import '../../../common/core/services/location_service.dart';
 import '../../../common/core/services/photo_picker.dart';
 import '../../../common/domain/entities/my_status.dart';
 import '../../../common/domain/entities/picked_address.dart';
-import '../../core/constants/auth_api_constants.dart';
 import '../../data/data_sources/local/license_reader.dart';
 import '../../domain/entities/auth_requests.dart';
 import '../../domain/entities/license_details.dart';
+import '../../domain/entities/phone_country.dart';
 import '../../domain/entities/id_document_type.dart';
 import '../../domain/entities/ride_role.dart';
 import '../../domain/entities/scanned_id.dart';
@@ -49,24 +49,64 @@ class AuthFlowProvider extends ChangeNotifier {
   final PhotoPicker _photos;
   final SharedPreferences _preferences;
 
+  /// US national number length.
   static const int phoneLength = 10;
 
   // ── S03 · Phone number ────────────────────────────────────────────────────
   String _phoneDigits = '';
+  PhoneCountry _country = PhoneCountry.us;
 
-  /// National number digits only (max 10, US).
+  /// The country picked on the phone screen (US by default).
+  PhoneCountry get country => _country;
+
+  /// National number digits only (max the country's length).
   String get phoneDigits => _phoneDigits;
-  bool get isPhoneValid => _phoneDigits.length == phoneLength;
+  bool get isPhoneValid =>
+      _countries.contains(_country) && _country.isValid(_phoneDigits);
 
-  /// "+14155550142" — the format the OTP functions expect.
-  String get e164Phone => '${AuthApiConstants.countryCode}$_phoneDigits';
+  /// "+14155550142" / "+919876543210" — the format the OTP functions expect.
+  String get e164Phone => '${_country.dialCode}$_phoneDigits';
 
-  /// "(415) 555-0142".
-  String get nationalPhone => formatNationalPhone(_phoneDigits);
+  /// "(415) 555-0142" / "98765 43210".
+  String get nationalPhone => _country.formatNational(_phoneDigits);
 
-  /// "+1 (415) 555-0142".
-  String get internationalPhone =>
-      _phoneDigits.isEmpty ? '' : '+1 ${formatNationalPhone(_phoneDigits)}';
+  /// "+1 (415) 555-0142" / "+91 98765 43210".
+  String get internationalPhone => _country.formatInternational(_phoneDigits);
+
+  List<PhoneCountry> _countries = PhoneCountry.builtIn;
+
+  /// Countries offered on the phone screen: the enabled rows of
+  /// `public.phone_countries`; the built-in US and India until the server
+  /// answers.
+  List<PhoneCountry> get countries => _countries;
+
+  void setCountry(PhoneCountry country) {
+    if (country == _country) return;
+    _country = country;
+    notifyListeners();
+  }
+
+  /// Reads [countries] from the server. Never throws; on any failure the
+  /// built-in ones stay. Switches away from a country that was turned off
+  /// (only while nothing is typed yet).
+  Future<void> loadPhoneCountries() async {
+    try {
+      final result = await _repository.phoneCountries();
+      final allowed = result.getRight().toNullable();
+      if (allowed == null || allowed.isEmpty) return;
+      _countries = allowed;
+      PhoneCountry.known = {...allowed, ...PhoneCountry.builtIn}.toList();
+      if (!allowed.contains(_country) && _phoneDigits.isEmpty) {
+        _country = allowed.first;
+      } else if (allowed.contains(_country)) {
+        // Use the server's rules for the picked country.
+        _country = allowed.firstWhere((c) => c == _country);
+      }
+      notifyListeners();
+    } catch (_) {
+      // Keep the built-in countries.
+    }
+  }
 
   /// Fills the verified phone and the name from the saved profile when
   /// they're empty — the flow lives in memory, so after an app restart (or
@@ -83,13 +123,10 @@ class AuthFlowProvider extends ChangeNotifier {
     if (saved == null) return;
     var changed = false;
     if (_phoneDigits.isEmpty && saved.phone != null) {
-      var digits = saved.phone!.replaceAll(RegExp(r'\D'), '');
-      // Stored as E.164 (+1XXXXXXXXXX): keep the national number.
-      if (digits.length == phoneLength + 1 && digits.startsWith('1')) {
-        digits = digits.substring(1);
-      }
-      if (digits.length == phoneLength) {
-        _phoneDigits = digits;
+      // Stored as E.164 (+1… / +91…): keep the country and national number.
+      if (PhoneCountry.parse(saved.phone!) case final parsed?) {
+        _country = parsed.country;
+        _phoneDigits = parsed.digits;
         changed = true;
       }
     }
@@ -111,26 +148,16 @@ class AuthFlowProvider extends ChangeNotifier {
 
   void setPhoneDigits(String digits) {
     final clean = digits.replaceAll(RegExp(r'\D'), '');
-    final value = clean.length > phoneLength
-        ? clean.substring(0, phoneLength)
-        : clean;
+    final max = _country.nationalLength;
+    final value = clean.length > max ? clean.substring(0, max) : clean;
     if (value == _phoneDigits) return;
     _phoneDigits = value;
     notifyListeners();
   }
 
-  /// Formats up to 10 digits progressively: "(415) 555-0142".
-  static String formatNationalPhone(String digits) {
-    if (digits.isEmpty) return '';
-    final buffer = StringBuffer('(');
-    for (var i = 0; i < digits.length; i++) {
-      if (i == 3) buffer.write(') ');
-      if (i == 6) buffer.write('-');
-      buffer.write(digits[i]);
-    }
-    if (digits.length == 3) buffer.write(')');
-    return buffer.toString();
-  }
+  /// Formats up to 10 US digits progressively: "(415) 555-0142".
+  static String formatNationalPhone(String digits) =>
+      PhoneCountry.us.formatNational(digits);
 
   /// Pre-fills the flow from `get_my_status` after signing in.
   void applyStatus(MyStatus status) {

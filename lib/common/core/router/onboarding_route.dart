@@ -15,9 +15,12 @@ abstract final class OnboardingRoute {
         ? AppRoutes.addChild
         : AppRoutes.home;
     return switch (status.onboardingStatus) {
-      // Parents who only need rides skip the ID / license step.
+      // Parents who only need rides skip the ID / license step, and so do
+      // parents who tapped "Skip for now" on it.
       OnboardingStatus.notStarted =>
-        (riderOnly ?? isRiderOnly()) ? kidsOrHome : AppRoutes.scanPhotoId,
+        (riderOnly ?? isRiderOnly()) || status.licenseSkipped
+            ? kidsOrHome
+            : AppRoutes.scanPhotoId,
       // Only a rejected ID stops the flow (retake photos). While the ID is
       // in review the parent keeps going.
       OnboardingStatus.rejected => AppRoutes.reviewPending,
@@ -31,11 +34,12 @@ abstract final class OnboardingRoute {
       RideModeStore.isRiderOnly(sl<SharedPreferences>());
 
   /// Can this parent use the app past sign-up? An ID sent (in review or
-  /// approved), or — for parents who only need rides — none needed.
+  /// approved), or none needed: they only need rides, or this account
+  /// skipped the license for now ([MyStatus.licenseSkipped]).
   static bool canUseApp(MyStatus status, {bool? riderOnly}) =>
       status.hasSubmittedId ||
       (status.onboardingStatus == OnboardingStatus.notStarted &&
           status.hasRole &&
           status.hasDefaultAddress &&
-          (riderOnly ?? isRiderOnly()));
+          ((riderOnly ?? isRiderOnly()) || status.licenseSkipped));
 }

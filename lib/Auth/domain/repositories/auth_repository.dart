@@ -2,6 +2,7 @@ import 'package:fpdart/fpdart.dart';
 
 import '../../../common/core/error/failures.dart';
 import '../entities/auth_requests.dart';
+import '../entities/phone_country.dart';
 
 /// Auth contract. Methods return `Future<Either<Failure, T>>`.
 abstract interface class AuthRepository {
@@ -34,4 +35,8 @@ abstract interface class AuthRepository {
   /// Server switch: true = the app checks the licence (name, expiry, 18+)
   /// before it can be sent; false = it only shows what it read.
   Future<Either<Failure, bool>> licenseAutoCheck();
+
+  /// Countries offered on the phone screen (`public.phone_countries`,
+  /// enabled rows); null when the server doesn't say.
+  Future<Either<Failure, List<PhoneCountry>?>> phoneCountries();
 }

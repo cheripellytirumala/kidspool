@@ -16,11 +16,9 @@ import '../../../common/presentation/widgets/app_loader.dart';
 import '../../../common/presentation/widgets/app_checkbox_row.dart';
 import '../../../common/presentation/widgets/app_chip_button.dart';
 import '../../../common/presentation/widgets/app_icon.dart';
-import '../../../common/presentation/widgets/app_labeled_field.dart';
 import '../../../common/presentation/widgets/app_screen.dart';
 import '../../../common/presentation/widgets/app_snack.dart';
 import '../../../common/presentation/theme/app_text_styles.dart';
-import '../../../common/presentation/widgets/app_section_label.dart';
 import '../../../common/presentation/widgets/app_select_card.dart';
 import '../../core/constants/auth_assets.dart';
 import '../../domain/entities/ride_role.dart';
@@ -29,7 +27,7 @@ import '../../../profile/domain/usecases/sign_out.dart';
 import '../../../profile/presentation/widgets/profile_sheets.dart';
 import '../providers/auth_flow_provider.dart';
 import '../widgets/home_map_preview.dart';
-import '../widgets/profile_photo_button.dart';
+import '../widgets/about_you_widgets.dart';
 import '../widgets/verified_phone_tile.dart';
 
 /// Route arguments for [AboutYouScreen].
@@ -68,8 +66,6 @@ class _AboutYouBody extends StatefulWidget {
 }
 
 class _AboutYouBodyState extends State<_AboutYouBody> {
-  /// Two name fields (56 each) and the 8 between them.
-  static const double _nameFieldsHeight = 120;
 
   late final AuthFlowProvider _flow = context.read<AuthFlowProvider>();
 
@@ -266,185 +262,226 @@ class _AboutYouBodyState extends State<_AboutYouBody> {
   Widget _buildForm(AuthFlowProvider flow) {
     final point = flow.mapPoint;
     return AppScreen(
-      title: 'About you',
+      title: widget.fromProfile ? 'Your details' : 'About you',
+      subtitle: widget.fromProfile
+          ? null
+          : 'A few details so other families know who they’re riding with.',
+      backgroundColor: aboutPageBackground,
+      gap: 16,
       // From Profile: back to Profile. During sign-up: change the number.
       showBack: true,
       onBack: widget.fromProfile ? null : _changePhoneNumber,
       children: [
-        // The photo is as tall as the two name fields beside it.
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        // ── You ──────────────────────────────────────────────────────────
+        AboutSection(
+          icon: const AppIcon(AppAssets.iconUser, size: 20),
+          title: 'Your details',
+          subtitle: 'Use your legal name, as on your photo ID.',
           children: [
-            SizedBox(
-              width: 96,
-              height: _nameFieldsHeight,
-              child: ProfilePhotoButton(
+            Center(
+              child: AboutPhotoPicker(
                 imagePath: flow.selfiePath,
                 onTap: _addPhoto,
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                children: [
-                  AppLabeledField(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: AboutTextField(
                     label: 'First name',
+                    hint: 'e.g. Alex',
                     controller: _firstName,
-                    textInputAction: TextInputAction.next,
                     textCapitalization: TextCapitalization.words,
+                    autofillHints: const [AutofillHints.givenName],
                     onChanged: flow.setFirstName,
                     errorText: flow.errorFor(ProfileField.firstName),
                   ),
-                  const SizedBox(height: 8),
-                  AppLabeledField(
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: AboutTextField(
                     label: 'Last name',
+                    hint: 'e.g. Morgan',
                     controller: _lastName,
-                    textInputAction: TextInputAction.next,
                     textCapitalization: TextCapitalization.words,
+                    autofillHints: const [AutofillHints.familyName],
                     onChanged: flow.setLastName,
                     errorText: flow.errorFor(ProfileField.lastName),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
+            AboutTextField(
+              label: 'Email',
+              optional: true,
+              hint: 'name@example.com',
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              onChanged: flow.setEmail,
+              errorText: flow.errorFor(ProfileField.email),
+            ),
+            // Read-only: the number verified by OTP (or from the profile).
+            if (flow.internationalPhone.isNotEmpty)
+              VerifiedPhoneTile(phone: flow.internationalPhone),
           ],
         ),
-        AppLabeledField(
-          label: 'Email (optional)',
-          controller: _email,
-          keyboardType: TextInputType.emailAddress,
-          textInputAction: TextInputAction.next,
-          onChanged: flow.setEmail,
-          errorText: flow.errorFor(ProfileField.email),
-        ),
-        const AppSectionLabel('Home address'),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: AppChipButton(
-            label: flow.isLocating
-                ? 'Finding your location…'
-                : 'Use my current location',
-            icon: const AppIcon(AppAssets.iconLocate, size: 16),
-            onTap: flow.isLocating ? () {} : _useCurrentLocation,
-          ),
-        ),
-        HomeMapPreview(
-          label: flow.addressLabel,
-          point: point == null ? null : LatLng(point.latitude, point.longitude),
-          onTap: flow.isLocating ? null : _pickOnMap,
-        ),
-        AppLabeledField(
-          label: 'Street address',
-          controller: _street,
-          textInputAction: TextInputAction.next,
-          textCapitalization: TextCapitalization.words,
-          onChanged: flow.setStreet,
-          errorText: flow.errorFor(ProfileField.street),
-          leading: SvgPicture.asset(
-            AuthAssets.iconHomeGlyph,
-            width: 19,
-            height: 18.2,
-          ),
-        ),
-        AppLabeledField(
-          label: 'Apt / Unit (optional)',
-          controller: _apt,
-          textInputAction: TextInputAction.next,
-          onChanged: flow.setApt,
-        ),
-        // US order: City, State, ZIP.
-        AppLabeledField(
-          label: 'City',
-          controller: _city,
-          textInputAction: TextInputAction.next,
-          textCapitalization: TextCapitalization.words,
-          onChanged: flow.setCity,
-          errorText: flow.errorFor(ProfileField.city),
-        ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+
+        // ── Home ─────────────────────────────────────────────────────────
+        AboutSection(
+          icon: const AppIcon(AppAssets.iconHome, size: 20),
+          title: 'Home address',
+          subtitle: 'Used to find families near you. Never shown exactly.',
           children: [
-            Expanded(
-              child: AppLabeledField(
-                label: 'State',
-                controller: _stateCode,
-                textInputAction: TextInputAction.next,
-                textCapitalization: TextCapitalization.characters,
-                onChanged: flow.setStateCode,
-                errorText: flow.errorFor(ProfileField.state),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: AppChipButton(
+                label: flow.isLocating
+                    ? 'Finding your location…'
+                    : 'Use my current location',
+                icon: const AppIcon(AppAssets.iconLocate, size: 16),
+                onTap: flow.isLocating ? () {} : _useCurrentLocation,
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: AppLabeledField(
-                label: 'ZIP (optional)',
-                controller: _zip,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.next,
-                onChanged: flow.setZip,
+            HomeMapPreview(
+              label: flow.addressLabel,
+              point: point == null
+                  ? null
+                  : LatLng(point.latitude, point.longitude),
+              onTap: flow.isLocating ? null : _pickOnMap,
+            ),
+            AboutTextField(
+              label: 'Street address',
+              hint: '123 Main Street',
+              controller: _street,
+              textCapitalization: TextCapitalization.words,
+              autofillHints: const [AutofillHints.streetAddressLine1],
+              onChanged: flow.setStreet,
+              errorText: flow.errorFor(ProfileField.street),
+              leading: SvgPicture.asset(
+                AuthAssets.iconHomeGlyph,
+                width: 18,
+                height: 17,
               ),
+            ),
+            AboutTextField(
+              label: 'Apt / Unit',
+              optional: true,
+              hint: 'Apt 4B',
+              controller: _apt,
+              autofillHints: const [AutofillHints.streetAddressLine2],
+              onChanged: flow.setApt,
+            ),
+            AboutTextField(
+              label: 'City',
+              hint: 'Your city',
+              controller: _city,
+              textCapitalization: TextCapitalization.words,
+              autofillHints: const [AutofillHints.addressCity],
+              onChanged: flow.setCity,
+              errorText: flow.errorFor(ProfileField.city),
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: AboutTextField(
+                    label: 'State',
+                    hint: 'e.g. CA',
+                    controller: _stateCode,
+                    textCapitalization: TextCapitalization.characters,
+                    autofillHints: const [AutofillHints.addressState],
+                    onChanged: flow.setStateCode,
+                    errorText: flow.errorFor(ProfileField.state),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: AboutTextField(
+                    label: 'ZIP',
+                    optional: true,
+                    hint: '94107',
+                    controller: _zip,
+                    keyboardType: TextInputType.number,
+                    autofillHints: const [AutofillHints.postalCode],
+                    onChanged: flow.setZip,
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              'You can add more addresses later in Profile.',
+              style: AppTextStyles.caption,
             ),
           ],
         ),
-        Text(
-          'We use your home to find families near you. You can add more '
-          'addresses later in Profile.',
-          style: AppTextStyles.caption,
+
+        // ── Role ─────────────────────────────────────────────────────────
+        AboutSection(
+          icon: SvgPicture.asset(AuthAssets.iconCar, width: 18, height: 14),
+          title: 'How will you use ${AppConstants.appName}?',
+          subtitle: 'You can change this any time.',
+          children: [
+            AppSelectCard(
+              title: RideMode.seeker.title,
+              subtitle: RideMode.seeker.description,
+              icon: const AppIcon(AppAssets.iconKid, size: 22),
+              selected: flow.role == RideRole.seeker,
+              onTap: () => flow.selectRole(RideRole.seeker),
+            ),
+            AppSelectCard(
+              title: RideMode.both.title,
+              subtitle: RideMode.both.description,
+              // Figma shows the car when selected (1018:7939) and the heart
+              // when not (1018:8075).
+              icon: flow.role == RideRole.both
+                  ? SvgPicture.asset(
+                      AuthAssets.iconCar,
+                      width: 17.42,
+                      height: 13.43,
+                    )
+                  : const AppIcon(AppAssets.iconHeart, size: 22),
+              selected: flow.role == RideRole.both,
+              onTap: () => flow.selectRole(RideRole.both),
+            ),
+            if (flow.errorFor(ProfileField.role) case final error?)
+              _FieldError(error),
+          ],
         ),
-        // Read-only: the number verified by OTP (or from the profile).
-        if (flow.internationalPhone.isNotEmpty)
-          VerifiedPhoneTile(phone: flow.internationalPhone),
-        const AppSectionLabel('I want to'),
-        AppSelectCard(
-          title: RideMode.seeker.title,
-          subtitle: RideMode.seeker.description,
-          icon: const AppIcon(AppAssets.iconKid, size: 22),
-          selected: flow.role == RideRole.seeker,
-          onTap: () => flow.selectRole(RideRole.seeker),
+
+        // ── Agreements ───────────────────────────────────────────────────
+        AboutSection(
+          icon: const AppIcon(AppAssets.iconShield, size: 18),
+          title: 'Almost done',
+          children: [
+            _Outlined(
+              error: flow.errorFor(ProfileField.guardian) != null,
+              child: AppCheckboxRow(
+                value: flow.isGuardian,
+                label: 'I’m a parent or legal guardian, 18 or older',
+                onChanged: flow.setGuardian,
+              ),
+            ),
+            if (flow.errorFor(ProfileField.guardian) case final error?)
+              _FieldError(error),
+            _Outlined(
+              error: flow.errorFor(ProfileField.terms) != null,
+              child: AppCheckboxRow(
+                value: flow.agreedToTerms,
+                label: 'I agree to the Terms and Privacy Policy',
+                links: {
+                  'Terms': () => _openWebPage('Terms', AppConstants.termsUrl),
+                  'Privacy Policy': () =>
+                      _openWebPage('Privacy Policy', AppConstants.privacyUrl),
+                },
+                onChanged: flow.setAgreedToTerms,
+              ),
+            ),
+            if (flow.errorFor(ProfileField.terms) case final error?)
+              _FieldError(error),
+          ],
         ),
-        AppSelectCard(
-          title: RideMode.both.title,
-          subtitle: RideMode.both.description,
-          // Figma shows the car when selected (1018:7939) and the heart when
-          // not (1018:8075).
-          icon: flow.role == RideRole.both
-              ? SvgPicture.asset(
-                  AuthAssets.iconCar,
-                  width: 17.42,
-                  height: 13.43,
-                )
-              : const AppIcon(AppAssets.iconHeart, size: 22),
-          selected: flow.role == RideRole.both,
-          onTap: () => flow.selectRole(RideRole.both),
-        ),
-        if (flow.errorFor(ProfileField.role) case final error?)
-          _FieldError(error),
-        _Outlined(
-          error: flow.errorFor(ProfileField.guardian) != null,
-          child: AppCheckboxRow(
-            value: flow.isGuardian,
-            label: 'I’m a parent or legal guardian, 18 or older',
-            onChanged: flow.setGuardian,
-          ),
-        ),
-        if (flow.errorFor(ProfileField.guardian) case final error?)
-          _FieldError(error),
-        _Outlined(
-          error: flow.errorFor(ProfileField.terms) != null,
-          child: AppCheckboxRow(
-            value: flow.agreedToTerms,
-            label: 'I agree to the Terms and Privacy Policy',
-            links: {
-              'Terms': () => _openWebPage('Terms', AppConstants.termsUrl),
-              'Privacy Policy': () =>
-                  _openWebPage('Privacy Policy', AppConstants.privacyUrl),
-            },
-            onChanged: flow.setAgreedToTerms,
-          ),
-        ),
-        if (flow.errorFor(ProfileField.terms) case final error?)
-          _FieldError(error),
-        const SizedBox(height: 10),
         if (flow.missingSummary case final summary?) _FieldError(summary),
         AppButton(
           label: widget.fromProfile ? 'Save' : 'Continue',
@@ -452,6 +489,7 @@ class _AboutYouBodyState extends State<_AboutYouBody> {
           // Stays tappable: with fields missing it points them out.
           onPressed: _continue,
         ),
+        const SizedBox(height: 8),
       ],
     );
   }

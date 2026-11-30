@@ -64,6 +64,10 @@ abstract final class ApiConstants {
   /// `get_my_status()` → role, onboarding state, kids count, address flag.
   static const String getMyStatus = 'get_my_status';
 
+  /// `set_license_skipped(skipped)`: "Skip for now" on the license scan,
+  /// saved on the account (`profiles.license_skipped_at`).
+  static const String setLicenseSkipped = 'set_license_skipped';
+
   // ---------------------------------------------------------------------------
   // Common response keys
   // ---------------------------------------------------------------------------

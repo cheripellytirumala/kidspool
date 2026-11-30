@@ -26,6 +26,8 @@ abstract final class MyStatusModel {
           ? Map<String, dynamic>.from(driver).readString('rejectionReason')
           : null,
       gender: Gender.parse(map.readString('gender')),
+      licenseSkipAllowed: map.readBool('licenseSkipAllowed') ?? true,
+      licenseSkipped: map.readBool('licenseSkipped') ?? false,
     );
   }
 }

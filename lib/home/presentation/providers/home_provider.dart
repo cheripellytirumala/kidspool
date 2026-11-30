@@ -329,11 +329,19 @@ class HomeProvider extends ChangeNotifier {
     return '$h:$m ${at.hour < 12 ? 'AM' : 'PM'}';
   }
 
-  /// The nearest three families; empty hides the FAMILIES section.
-  List<Family> get previewFamilies => [
-    for (final f in _families)
-      if (!(_isBlocked?.call(f.id) ?? false)) f,
-  ].take(3).toList();
+  /// Three families: Available Ride Partners first (wherever they are, so a
+  /// rider can always ask one), then the rest, each nearest first. Empty
+  /// hides the FAMILIES section.
+  List<Family> get previewFamilies {
+    final shown = [
+      for (final f in _families)
+        if (!(_isBlocked?.call(f.id) ?? false)) f,
+    ];
+    return [
+      ...shown.where((f) => f.available),
+      ...shown.where((f) => !f.available),
+    ].take(3).toList();
+  }
 
   /// Blocked people's families aren't shown.
   final bool Function(String userId)? _isBlocked;

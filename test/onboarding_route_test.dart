@@ -8,6 +8,7 @@ MyStatus _status(
   int kids = 0,
   bool address = true,
   String? role = 'parent',
+  bool licenseSkipped = false,
 }) => MyStatus(
   role: role,
   firstName: 'Vivek',
@@ -16,6 +17,7 @@ MyStatus _status(
   rejectionReason: null,
   kidsCount: kids,
   hasDefaultAddress: address,
+  licenseSkipped: licenseSkipped,
 );
 
 void main() {
@@ -69,5 +71,39 @@ void main() {
       );
       expect(OnboardingRoute.canUseApp(_status(s), riderOnly: false), isTrue);
     }
+  });
+
+  group('license skipped for now (per account)', () {
+    test('a parent who offers rides goes on to their kids / home', () {
+      final skipped = _status(
+        OnboardingStatus.notStarted,
+        licenseSkipped: true,
+      );
+      expect(OnboardingRoute.of(skipped, riderOnly: false), AppRoutes.addChild);
+      expect(OnboardingRoute.canUseApp(skipped, riderOnly: false), isTrue);
+      final withKids = _status(
+        OnboardingStatus.notStarted,
+        kids: 2,
+        licenseSkipped: true,
+      );
+      expect(OnboardingRoute.of(withKids, riderOnly: false), AppRoutes.home);
+    });
+
+    test('without a skip on this account the scan is still required', () {
+      final notSkipped = _status(OnboardingStatus.notStarted);
+      expect(
+        OnboardingRoute.of(notSkipped, riderOnly: false),
+        AppRoutes.scanPhotoId,
+      );
+      expect(OnboardingRoute.canUseApp(notSkipped, riderOnly: false), isFalse);
+    });
+
+    test('a rejected ID still has to be retaken', () {
+      final rejected = _status(OnboardingStatus.rejected, licenseSkipped: true);
+      expect(
+        OnboardingRoute.of(rejected, riderOnly: false),
+        AppRoutes.reviewPending,
+      );
+    });
   });
 }

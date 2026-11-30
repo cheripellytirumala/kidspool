@@ -1,44 +1,24 @@
 import 'package:flutter/services.dart';
 
-import '../providers/auth_flow_provider.dart';
+import '../../domain/entities/phone_country.dart';
 
-/// Formats a US mobile number as the user types: "+1  (415) 555-0142".
+/// Formats a mobile number for [country] as the user types:
+/// "+1  (415) 555-0142", "+91  98765 43210".
 ///
-/// Keeps at most 10 national digits. Deleting a formatting character removes
-/// the digit before it so backspace never gets stuck.
-class UsPhoneNumberFormatter extends TextInputFormatter {
-  const UsPhoneNumberFormatter();
+/// Keeps at most the country's national digits. Deleting a formatting
+/// character removes the digit before it so backspace never gets stuck.
+class PhoneNumberFormatter extends TextInputFormatter {
+  const PhoneNumberFormatter(this.country);
 
-  static const String countryPrefix = '+1  ';
-
-  /// National digits contained in a formatted [text].
-  static String digitsOf(String text) {
-    final national = text.startsWith('+1')
-        ? text.substring(2)
-        : text.replaceFirst(RegExp(r'^\+'), '');
-    // US numbers never start with 1: a leading 1 is the country code typed
-    // again ("1 999 999 9999"), which would otherwise become part of the
-    // number and sign in to a different (new) account.
-    final digits = national
-        .replaceAll(RegExp(r'\D'), '')
-        .replaceFirst(RegExp(r'^1+'), '');
-    return digits.length > AuthFlowProvider.phoneLength
-        ? digits.substring(0, AuthFlowProvider.phoneLength)
-        : digits;
-  }
-
-  /// Formatted text for [digits]; empty when there are none.
-  static String format(String digits) => digits.isEmpty
-      ? ''
-      : '$countryPrefix${AuthFlowProvider.formatNationalPhone(digits)}';
+  final PhoneCountry country;
 
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    final oldDigits = digitsOf(oldValue.text);
-    var digits = digitsOf(newValue.text);
+    final oldDigits = country.digitsOfField(oldValue.text);
+    var digits = country.digitsOfField(newValue.text);
 
     final deletedFormattingOnly =
         newValue.text.length < oldValue.text.length && digits == oldDigits;
@@ -46,10 +26,40 @@ class UsPhoneNumberFormatter extends TextInputFormatter {
       digits = digits.substring(0, digits.length - 1);
     }
 
-    final text = format(digits);
+    final text = country.formatField(digits);
     return TextEditingValue(
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
     );
   }
+}
+
+/// US shortcuts (kept for existing callers and tests).
+abstract final class UsPhoneNumberFormatter {
+  static const String countryPrefix = '+1  ';
+
+  /// National digits contained in a formatted [text]. US numbers never
+  /// start with 1: a leading 1 is the country code typed again.
+  static String digitsOf(String text) => PhoneCountry.us.digitsOf(text);
+
+  /// Formatted text for [digits]; empty when there are none.
+  static String format(String digits) => PhoneCountry.us.formatField(digits);
+}
+
+/// The phone field's formatter and helpers for a [PhoneCountry].
+extension PhoneCountryField on PhoneCountry {
+  TextInputFormatter get formatter => PhoneNumberFormatter(this);
+
+  /// "+91  " — the code shown at the start of the field.
+  String get fieldPrefix => '$dialCode  ';
+
+  /// Field text for [digits]: "+91  98765 43210"; empty without digits.
+  String formatField(String digits) =>
+      digits.isEmpty ? '' : '$fieldPrefix${formatNational(digits)}';
+
+  /// National digits in the field's [text].
+  String digitsOfField(String text) => digitsOf(text);
+
+  /// "+91  98765 43210" shown in the empty field.
+  String get fieldHint => '$fieldPrefix$example';
 }

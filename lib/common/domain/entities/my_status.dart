@@ -54,6 +54,8 @@ class MyStatus extends Equatable {
     this.licenseStatus = OnboardingStatus.notStarted,
     this.licenseRejectionReason,
     this.gender,
+    this.licenseSkipAllowed = true,
+    this.licenseSkipped = false,
   });
 
   /// `parent`, `staff` or `null` while not chosen yet.
@@ -74,6 +76,14 @@ class MyStatus extends Equatable {
 
   /// Optional; `null` when not set.
   final Gender? gender;
+
+  /// The license scan shows "Skip for now" (`app_settings.license_skip_allowed`).
+  final bool licenseSkipAllowed;
+
+  /// This account tapped "Skip for now" on the license scan (and skipping is
+  /// still allowed): it can use the app without a license, but can't give
+  /// rides until one is approved.
+  final bool licenseSkipped;
 
   /// A driver's license was checked and approved.
   bool get isLicenseVerified => licenseStatus == OnboardingStatus.approved;
@@ -96,6 +106,8 @@ class MyStatus extends Equatable {
     licenseStatus: licenseStatus,
     licenseRejectionReason: licenseRejectionReason,
     gender: gender,
+    licenseSkipAllowed: licenseSkipAllowed,
+    licenseSkipped: licenseSkipped,
   );
 
   @override
@@ -110,5 +122,7 @@ class MyStatus extends Equatable {
     licenseStatus,
     licenseRejectionReason,
     gender,
+    licenseSkipAllowed,
+    licenseSkipped,
   ];
 }

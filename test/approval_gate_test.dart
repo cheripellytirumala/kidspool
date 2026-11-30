@@ -32,6 +32,11 @@ class _FakeAccount implements AccountRepository {
   );
 
   @override
+  Future<Either<Failure, Unit>> setLicenseSkipped({
+    required bool skipped,
+  }) async => const Right(unit);
+
+  @override
   Future<void> signOut() async {}
 }
 

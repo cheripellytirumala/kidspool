@@ -6,6 +6,7 @@ import '../../../common/core/error/failures.dart';
 import '../../../common/core/network/auth_token_provider.dart';
 import '../../core/constants/auth_api_constants.dart';
 import '../../domain/entities/auth_requests.dart';
+import '../../domain/entities/phone_country.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../data_sources/local/auth_local_data_source.dart';
 import '../data_sources/remote/auth_remote_data_source.dart';
@@ -87,4 +88,8 @@ class AuthRepositoryImpl implements AuthRepository {
     tag: 'Auth.licenseAutoCheck',
     _remote.licenseAutoCheck,
   );
+
+  @override
+  Future<Either<Failure, List<PhoneCountry>?>> phoneCountries() =>
+      ErrorHandler.guard(tag: 'Auth.phoneCountries', _remote.phoneCountries);
 }
