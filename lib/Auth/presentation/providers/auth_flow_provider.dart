@@ -75,7 +75,8 @@ class AuthFlowProvider extends ChangeNotifier {
   Future<void> restoreFromProfile() async {
     if (_phoneDigits.isNotEmpty &&
         _firstName.trim().isNotEmpty &&
-        _lastName.trim().isNotEmpty) {
+        _lastName.trim().isNotEmpty &&
+        _email.trim().isNotEmpty) {
       return;
     }
     final saved = await _savedProfile?.call();
@@ -98,6 +99,11 @@ class AuthFlowProvider extends ChangeNotifier {
     }
     if (_lastName.trim().isEmpty && saved.lastName.trim().isNotEmpty) {
       _lastName = saved.lastName.trim();
+      changed = true;
+    }
+    final savedEmail = saved.email?.trim() ?? '';
+    if (_email.trim().isEmpty && savedEmail.isNotEmpty) {
+      _email = savedEmail;
       changed = true;
     }
     if (changed) notifyListeners();
@@ -137,6 +143,7 @@ class AuthFlowProvider extends ChangeNotifier {
   // ── S04 · About you ───────────────────────────────────────────────────────
   String _firstName = '';
   String _lastName = '';
+  String _email = '';
   String _street = '';
   String _apt = '';
   String _zip = '';
@@ -170,6 +177,19 @@ class AuthFlowProvider extends ChangeNotifier {
 
   String get firstName => _firstName;
   String get lastName => _lastName;
+
+  /// Optional contact email.
+  String get email => _email;
+
+  static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+  /// Blank (optional) or a well-formed address.
+  bool get isEmailValid {
+    final value = _email.trim();
+    return value.isEmpty ||
+        (value.length <= 254 && _emailPattern.hasMatch(value));
+  }
+
   String get street => _street;
   String get apt => _apt;
   String get zip => _zip;
@@ -195,11 +215,12 @@ class AuthFlowProvider extends ChangeNotifier {
   Set<ProfileField> get missingFields => {
     if (_firstName.trim().isEmpty) ProfileField.firstName,
     if (_lastName.trim().isEmpty) ProfileField.lastName,
+    if (!isEmailValid) ProfileField.email,
     if (_needsAddress) ...{
       if (_street.trim().isEmpty) ProfileField.street,
       if (_city.trim().isEmpty) ProfileField.city,
       if (_stateCode.trim().isEmpty) ProfileField.state,
-      if (_zip.trim().isEmpty) ProfileField.zip,
+      // ZIP is optional: map pins often have no postal code.
     },
     if (_role == null) ProfileField.role,
     if (!_isGuardian) ProfileField.guardian,
@@ -251,7 +272,8 @@ class AuthFlowProvider extends ChangeNotifier {
       if (picked.street.isNotEmpty) _street = picked.street;
       if (picked.city.isNotEmpty) _city = picked.city;
       if (picked.stateCode.isNotEmpty) _stateCode = picked.stateCode;
-      if (picked.zip.isNotEmpty) _zip = picked.zip;
+      // Always replaced, so a new pin never keeps the old pin's ZIP.
+      _zip = picked.zip;
       _coordinates = ResolvedAddress(
         latitude: picked.latitude,
         longitude: picked.longitude,
@@ -293,6 +315,7 @@ class AuthFlowProvider extends ChangeNotifier {
 
   void setFirstName(String value) => _update(() => _firstName = value);
   void setLastName(String value) => _update(() => _lastName = value);
+  void setEmail(String value) => _update(() => _email = value);
   void setStreet(String value) => _updateAddress(() => _street = value);
   void setApt(String value) => _update(() => _apt = value);
   void setZip(String value) => _updateAddress(() => _zip = value);
@@ -316,7 +339,7 @@ class AuthFlowProvider extends ChangeNotifier {
       _coordinates = address;
       _addressEdited = true;
       if (address.street.isNotEmpty) _street = address.street;
-      if (address.zip.isNotEmpty) _zip = address.zip;
+      _zip = address.zip;
       if (address.city.isNotEmpty) _city = address.city;
       if (address.stateCode.isNotEmpty) _stateCode = address.stateCode;
       return null;
@@ -368,6 +391,7 @@ class AuthFlowProvider extends ChangeNotifier {
         firstName: _firstName,
         lastName: _lastName,
         startNow: _role == RideRole.seeker,
+        email: _email,
       );
       final basicsError = basics.getLeft().toNullable();
       if (basicsError != null) return basicsError.message;
@@ -690,16 +714,21 @@ enum LicenseNameCheck {
 }
 
 /// Name and phone saved on the user's profile (`profiles`).
-typedef SavedProfile = ({String firstName, String lastName, String? phone});
+typedef SavedProfile = ({
+  String firstName,
+  String lastName,
+  String? phone,
+  String? email,
+});
 
 /// Required fields on About you, with the message shown under each.
 enum ProfileField {
   firstName('Enter your first name', 'first name'),
   lastName('Enter your last name', 'last name'),
+  email('Enter a valid email, or leave it blank', 'valid email'),
   street('Enter your street address', 'street address'),
   city('Enter your city', 'city'),
   state('Enter your state', 'state'),
-  zip('Enter your ZIP code', 'ZIP code'),
   role('Choose how you’ll use KidsPool', 'how you’ll use KidsPool'),
   guardian(
     'Confirm you’re a parent or guardian, 18 or older',

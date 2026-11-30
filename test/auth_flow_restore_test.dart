@@ -30,6 +30,7 @@ void main() {
       firstName: 'Vivek',
       lastName: 'L',
       phone: '+19876543211',
+      email: null,
     ));
     expect(flow.firstName, isEmpty);
     await flow.restoreFromProfile();
@@ -43,6 +44,7 @@ void main() {
       firstName: 'Vivek',
       lastName: 'L',
       phone: '+19876543211',
+      email: null,
     ));
     flow.setFirstName('Viv');
     flow.setPhoneDigits('4155550142');

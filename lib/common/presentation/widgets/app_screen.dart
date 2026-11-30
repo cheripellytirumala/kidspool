@@ -20,6 +20,7 @@ class AppScreen extends StatelessWidget {
     this.gap = AppDimens.sectionGap,
     this.backgroundColor = AppColors.screen,
     this.showBack = false,
+    this.onBack,
     this.padding = const EdgeInsets.fromLTRB(
       AppDimens.screenPadding,
       8,
@@ -38,6 +39,9 @@ class AppScreen extends StatelessWidget {
   final double gap;
   final Color backgroundColor;
   final bool showBack;
+
+  /// What the back arrow does; pops the route when null.
+  final VoidCallback? onBack;
   final EdgeInsets padding;
 
   @override
@@ -49,7 +53,7 @@ class AppScreen extends StatelessWidget {
         Align(
           alignment: Alignment.centerLeft,
           child: IconButton(
-            onPressed: () => Navigator.of(context).maybePop(),
+            onPressed: onBack ?? () => Navigator.of(context).maybePop(),
             icon: const Icon(Icons.arrow_back_rounded, size: 26),
             color: isDark ? AppColors.textOnDark : AppColors.textPrimary,
             tooltip: 'Back',

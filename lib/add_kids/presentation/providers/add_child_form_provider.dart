@@ -105,6 +105,9 @@ class AddChildFormProvider extends ChangeNotifier {
       : SeatNeed.none;
 
   static const int carSeatUntilAge = 4;
+
+  /// Oldest member age the date picker (and add-kid's checkDob) accepts.
+  static const int maxMemberAge = 120;
   String? get photo => _photo;
   bool get hasSchoolIdCard => _hasSchoolIdCard || _newSchoolIdCardPath != null;
   bool get isSaving => _kids.isSaving;

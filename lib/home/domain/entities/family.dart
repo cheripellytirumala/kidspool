@@ -94,8 +94,16 @@ class Family {
   }
 
   /// "Mia · Lincoln Elementary · 0.4 mi"
-  String get detailLabel =>
-      [childLabel, placeName, distanceLabel ?? ''].where(_present).join(' · ');
+  ///
+  /// A Ride Partner listed only because they're Available (nothing shared):
+  /// "Available to drive · 5.7 mi".
+  String get detailLabel => [
+    if (childLabel.isEmpty && placeName.isEmpty && available)
+      'Available to drive',
+    childLabel,
+    placeName,
+    distanceLabel ?? '',
+  ].where(_present).join(' · ');
 
   /// "Lincoln · 0.4 mi"
   String get compactLabel =>

@@ -6,8 +6,8 @@ import '../theme/app_dimens.dart';
 import '../theme/app_text_styles.dart';
 
 /// Rounded field with a small caption label above the value
-/// (Figma "Input · Name", "Input · Phone"). Shows a 2px ink border while
-/// focused, as in the S03 phone field.
+/// (Figma "Input · Name", "Input · Phone"). White with a light border;
+/// a 2px ink border while focused, as in the S03 phone field.
 class AppLabeledField extends StatefulWidget {
   const AppLabeledField({
     super.key,
@@ -80,17 +80,22 @@ class _AppLabeledFieldState extends State<AppLabeledField> {
         duration: const Duration(milliseconds: 150),
         // The border eats into the padding so the field never changes size.
         padding: EdgeInsets.symmetric(
-          horizontal: focused ? 12 : (error != null ? 12.5 : 14),
-          vertical: focused ? 8 : (error != null ? 8.5 : 10),
+          horizontal: focused ? 12 : 12.5,
+          vertical: focused ? 8 : 8.5,
         ),
+        // White field with a light outline (no grey fill); ink while
+        // focused, red on error.
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: AppColors.screen,
           borderRadius: BorderRadius.circular(AppDimens.radiusField),
           border: focused
               ? Border.all(color: AppColors.ink, width: 2)
-              : error != null
-              ? Border.all(color: AppColors.danger, width: 1.5)
-              : null,
+              : Border.all(
+                  color: error != null
+                      ? AppColors.danger
+                      : AppColors.surfaceStrong,
+                  width: 1.5,
+                ),
         ),
         child: Row(
           children: [

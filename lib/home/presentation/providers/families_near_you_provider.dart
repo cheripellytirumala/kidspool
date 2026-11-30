@@ -393,17 +393,35 @@ class FamiliesNearYouProvider extends ChangeNotifier {
       : _families.where((f) => !_isBlocked(f.id));
 
   int get totalCount => _shown.length;
+
+  /// The "Available now" chip: Ride Partners with the switch on, listed
+  /// wherever they are (not only families sharing a place).
+  static const String availableChipId = 'available-now';
+  int get availableCount => _shown.where((f) => f.available).length;
   int countFor(KidPlace place) =>
       _shown.where((f) => f.placeIds.contains(place.id)).length;
 
   /// Families at the chosen place (F14 "All · n" / school / activity
   /// chips, in both modes); in select mode also matching the filter.
-  List<Family> get visibleFamilies => [
-    for (final f in _shown)
-      if ((_placeId == null || f.placeIds.contains(_placeId)) &&
-          (_mode == FamiliesMode.browse || _matchesFilter(f)))
-        f,
-  ];
+  /// Available drivers (green dot) first, then the rest, each nearest
+  /// first as the server sends them.
+  List<Family> get visibleFamilies {
+    final list = [
+      for (final f in _shown)
+        if (_inChip(f) && (_mode == FamiliesMode.browse || _matchesFilter(f)))
+          f,
+    ];
+    return [
+      ...list.where((f) => f.available),
+      ...list.where((f) => !f.available),
+    ];
+  }
+
+  bool _inChip(Family f) => switch (_placeId) {
+    null => true,
+    availableChipId => f.available,
+    final id => f.placeIds.contains(id),
+  };
 
   bool _matchesFilter(Family f) => switch (_filter) {
     FamilyFilter.all => true,

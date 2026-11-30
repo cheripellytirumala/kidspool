@@ -72,12 +72,40 @@ void main() {
         expect(summary, startsWith('Still needed:'));
         expect(flow.errorFor(ProfileField.firstName), isNull);
         expect(flow.errorFor(ProfileField.lastName), 'Enter your last name');
-        expect(flow.errorFor(ProfileField.zip), 'Enter your ZIP code');
+        expect(flow.errorFor(ProfileField.state), 'Enter your state');
+        // ZIP is optional (map pins often have no postal code).
+        expect(flow.missingFields.map((f) => f.name), isNot(contains('zip')));
         expect(flow.errorFor(ProfileField.terms), isNotNull);
         flow.setLastName('L');
         expect(flow.errorFor(ProfileField.lastName), isNull);
       },
     );
+
+    test('email is optional, but must be well-formed when given', () async {
+      final flow = await _flow(_Location());
+      flow.revealMissing();
+      expect(flow.errorFor(ProfileField.email), isNull, reason: 'blank ok');
+      flow.setEmail('parent@');
+      expect(flow.errorFor(ProfileField.email), isNotNull);
+      flow.setEmail('parent@example.com');
+      expect(flow.errorFor(ProfileField.email), isNull);
+    });
+
+    test('a picked pin without a ZIP clears the old ZIP', () async {
+      final flow = await _flow(_Location());
+      flow.setZip('94110');
+      flow.applyPickedAddress(
+        const PickedAddress(
+          latitude: 11.0,
+          longitude: 76.9,
+          street: '12 Race Course Rd',
+          city: 'Coimbatore',
+          stateCode: 'TN',
+        ),
+      );
+      expect(flow.zip, isEmpty);
+      expect(flow.city, 'Coimbatore');
+    });
 
     test('the map pin follows the typed address after a pause', () async {
       final location = _Location();

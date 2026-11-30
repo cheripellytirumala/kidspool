@@ -54,7 +54,12 @@ void registerAuthDependencies(GetIt sl) {
               .toNullable();
           return d == null
               ? null
-              : (firstName: d.firstName, lastName: d.lastName, phone: d.phone);
+              : (
+                  firstName: d.firstName,
+                  lastName: d.lastName,
+                  phone: d.phone,
+                  email: d.email,
+                );
         },
       ),
     );

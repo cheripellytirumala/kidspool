@@ -20,14 +20,18 @@ const bad = (field: string, error = "invalid_field", message?: string) =>
 export const checkName = (v: string, field: string): Result<string> =>
   NAME_RE.test(v) ? { value: v } : bad(field);
 
+/** Oldest accepted age, in years. */
+export const MAX_MEMBER_AGE = 120;
+
 export const checkDob = (v: string): Result<string> => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return bad("dateOfBirth", "invalid_field", "YYYY-MM-DD");
   const d = new Date(v + "T00:00:00Z");
   if (isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v) return bad("dateOfBirth");
   const now = new Date();
   if (d > now) return bad("dateOfBirth", "invalid_field", "date is in the future");
-  const minDate = new Date(Date.UTC(now.getUTCFullYear() - 19, now.getUTCMonth(), now.getUTCDate()));
-  if (d < minDate) return bad("dateOfBirth", "invalid_field", "child must be under 19");
+  // Members can be any age up to 120 (not only kids).
+  const minDate = new Date(Date.UTC(now.getUTCFullYear() - MAX_MEMBER_AGE, now.getUTCMonth(), now.getUTCDate()));
+  if (d < minDate) return bad("dateOfBirth", "invalid_field", `member must be under ${MAX_MEMBER_AGE}`);
   return { value: v };
 };
 

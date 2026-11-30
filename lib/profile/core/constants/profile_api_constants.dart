@@ -8,7 +8,8 @@ abstract final class ProfileApiConstants {
   static const String profilesTable = 'rest/v1/profiles';
 
   /// Columns read for the profile header.
-  static const String profileColumns = 'first_name,last_name,full_name,phone';
+  static const String profileColumns =
+      'first_name,last_name,full_name,phone,email';
 
   // RPCs
   /// `get_my_addresses()` → `[{id, label, addressLine1, addressLine2, city,
