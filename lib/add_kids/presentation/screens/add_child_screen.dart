@@ -230,8 +230,13 @@ class _ChildFormCard extends StatelessWidget {
       context: context,
       helpText: 'Date of birth',
       initialDate: form.dateOfBirth ?? DateTime(now.year - 8, now.month, 1),
-      // add-kid accepts kids under 19, not born in the future.
-      firstDate: DateTime(now.year - 19, now.month, now.day + 1),
+      // add-kid accepts members of any age under 120, not born in the
+      // future.
+      firstDate: DateTime(
+        now.year - AddChildFormProvider.maxMemberAge,
+        now.month,
+        now.day + 1,
+      ),
       lastDate: now,
       // Start on the year grid (no paging back month by month), then the
       // month; the pencil switches to typing the date.
@@ -240,7 +245,8 @@ class _ChildFormCard extends StatelessWidget {
       fieldHintText: 'MM/DD/YYYY',
       fieldLabelText: 'Date of birth',
       errorFormatText: 'Enter a date like 05/14/2017',
-      errorInvalidText: 'Members must be under 19',
+      errorInvalidText:
+          'Members must be under ${AddChildFormProvider.maxMemberAge}',
     );
     if (picked != null) form.setDateOfBirth(picked);
   }

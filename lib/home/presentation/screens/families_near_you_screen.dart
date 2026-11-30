@@ -389,6 +389,14 @@ class _PlaceSwitch extends StatelessWidget {
           selected: provider.placeId == null,
           onTap: () => provider.selectPlace(null),
         ),
+        if (provider.availableCount > 0)
+          HomePillChip.place(
+            label: 'Available now · ${provider.availableCount}',
+            selected:
+                provider.placeId == FamiliesNearYouProvider.availableChipId,
+            onTap: () =>
+                provider.selectPlace(FamiliesNearYouProvider.availableChipId),
+          ),
         for (final place in provider.places)
           HomePillChip.place(
             label: '${place.name} · ${provider.countFor(place)}',

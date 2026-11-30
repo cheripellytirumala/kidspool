@@ -23,6 +23,7 @@ abstract interface class AuthRepository {
     required String firstName,
     required String lastName,
     required bool startNow,
+    String? email,
   });
 
   Future<Either<Failure, Unit>> addHomeAddress(HomeAddress address);

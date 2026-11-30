@@ -57,11 +57,13 @@ class AuthRepositoryImpl implements AuthRepository {
     required String firstName,
     required String lastName,
     required bool startNow,
+    String? email,
   }) => ErrorHandler.guard(tag: 'Auth.basics', () async {
     await _remote.saveProfileBasics(
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       startNow: startNow,
+      email: email,
     );
     return unit;
   });

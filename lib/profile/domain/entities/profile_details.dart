@@ -2,7 +2,12 @@ import 'package:equatable/equatable.dart';
 
 /// Contact details of the signed-in parent (`profiles` row).
 class ProfileDetails extends Equatable {
-  const ProfileDetails({this.firstName = '', this.lastName = '', this.phone});
+  const ProfileDetails({
+    this.firstName = '',
+    this.lastName = '',
+    this.phone,
+    this.email,
+  });
 
   /// Legal name from the photo ID (falls back to the sign-up name).
   final String firstName;
@@ -10,6 +15,9 @@ class ProfileDetails extends Equatable {
 
   /// E.164, e.g. `+14155550142`.
   final String? phone;
+
+  /// Optional contact email from About you.
+  final String? email;
 
   /// "+1 (415) 555-0142" for US numbers, otherwise the raw value.
   String? get displayPhone {
@@ -27,5 +35,5 @@ class ProfileDetails extends Equatable {
   }
 
   @override
-  List<Object?> get props => [firstName, lastName, phone];
+  List<Object?> get props => [firstName, lastName, phone, email];
 }

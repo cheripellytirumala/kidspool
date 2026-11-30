@@ -27,6 +27,7 @@ abstract final class ProfileDetailsModel {
       firstName: first,
       lastName: last,
       phone: map.readString('phone'),
+      email: map.readString('email'),
     );
   }
 }

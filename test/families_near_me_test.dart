@@ -341,6 +341,40 @@ void main() {
       _family('d', schools: [('s1', 'Lincoln Elementary')]),
     ];
 
+    group('available drivers anywhere', () {
+      const far = Family(
+        id: 'far',
+        parentName: 'Sai K.',
+        initials: 'SK',
+        kids: [],
+        distanceMiles: 383.5,
+        givesRides: true,
+        available: true,
+      );
+      FamiliesNearYouProvider withFar() {
+        final p = provider(
+          () async =>
+              Right(FamiliesNearMe(families: families, hasSchool: true)),
+        );
+        p.setFamilies([...families, far]);
+        return p;
+      }
+
+      test('listed first, with an "Available now" chip', () {
+        final p = withFar();
+        expect(p.visibleFamilies.first.id, 'far');
+        expect(p.totalCount, families.length + 1);
+        expect(p.availableCount, 1);
+        p.selectPlace(FamiliesNearYouProvider.availableChipId);
+        expect(p.visibleFamilies.map((f) => f.id), ['far']);
+        p.dispose();
+      });
+
+      test('nothing shared: "Available to drive · 383.5 mi"', () {
+        expect(far.detailLabel, 'Available to drive · 383.5 mi');
+      });
+    });
+
     group('stored places', () {
       FamiliesNearYouProvider withMine(List<Family> list) {
         final p = FamiliesNearYouProvider(

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../common/core/constants/app_constants.dart';
 import '../../../common/core/di/injection_container.dart';
+import '../../../common/core/usecase/usecase.dart';
 import '../../../common/core/router/app_routes.dart';
 import '../../../common/domain/entities/picked_address.dart';
 import '../../../common/presentation/screens/map_address_picker_screen.dart';
@@ -24,6 +25,8 @@ import '../../../common/presentation/widgets/app_select_card.dart';
 import '../../core/constants/auth_assets.dart';
 import '../../domain/entities/ride_role.dart';
 import '../../../profile/domain/entities/ride_mode.dart';
+import '../../../profile/domain/usecases/sign_out.dart';
+import '../../../profile/presentation/widgets/profile_sheets.dart';
 import '../providers/auth_flow_provider.dart';
 import '../widgets/home_map_preview.dart';
 import '../widgets/profile_photo_button.dart';
@@ -76,6 +79,9 @@ class _AboutYouBodyState extends State<_AboutYouBody> {
   late final TextEditingController _lastName = TextEditingController(
     text: _flow.lastName,
   );
+  late final TextEditingController _email = TextEditingController(
+    text: _flow.email,
+  );
   late final TextEditingController _street = TextEditingController(
     text: _flow.street,
   );
@@ -101,6 +107,7 @@ class _AboutYouBodyState extends State<_AboutYouBody> {
       if (!mounted) return;
       if (_firstName.text.isEmpty) _firstName.text = _flow.firstName;
       if (_lastName.text.isEmpty) _lastName.text = _flow.lastName;
+      if (_email.text.isEmpty) _email.text = _flow.email;
     });
   }
 
@@ -109,6 +116,7 @@ class _AboutYouBodyState extends State<_AboutYouBody> {
     for (final controller in [
       _firstName,
       _lastName,
+      _email,
       _street,
       _apt,
       _zip,
@@ -174,6 +182,33 @@ class _AboutYouBodyState extends State<_AboutYouBody> {
     _stateCode.text = _flow.stateCode;
   }
 
+  /// Back during sign-up: the number is already verified (signed in), so
+  /// sign out and return to the phone screen with the number filled in,
+  /// ready to change.
+  Future<void> _changePhoneNumber() async {
+    FocusScope.of(context).unfocus();
+    final ok = await showProfileConfirm(
+      context,
+      title: 'Change phone number?',
+      message:
+          'You’ll go back to enter a different number and verify it '
+          'with a new code.',
+      confirmLabel: 'Change number',
+    );
+    if (!ok || !mounted) return;
+    final digits = _flow.phoneDigits;
+    final result = await sl<SignOut>()(const NoParams());
+    if (!mounted) return;
+    final failure = result.getLeft().toNullable();
+    if (failure != null) return showAppSnack(context, failure.message);
+    resetSessionState();
+    // The fresh sign-up flow starts with the old number, to edit.
+    sl<AuthFlowProvider>().setPhoneDigits(digits);
+    Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(AppRoutes.phoneNumber, (_) => false);
+  }
+
   Future<void> _continue() async {
     FocusScope.of(context).unfocus();
     if (!_flow.isProfileComplete) {
@@ -206,16 +241,24 @@ class _AboutYouBodyState extends State<_AboutYouBody> {
     final flow = context.watch<AuthFlowProvider>();
 
     // Transparent Material so the overlay message gets app text styles.
-    return Material(
-      type: MaterialType.transparency,
-      child: AppLoadingOverlay(
-        isLoading: flow.isSaving || flow.isLocating || flow.isPreparingPhoto,
-        message: flow.isSaving
-            ? 'Saving…'
-            : flow.isPreparingPhoto
-            ? 'Preparing photo…'
-            : 'Finding your location…',
-        child: _buildForm(flow),
+    return PopScope(
+      // During sign-up this is the first screen: system back (Android) asks
+      // to change the number instead of closing the app.
+      canPop: widget.fromProfile,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !flow.isSaving) _changePhoneNumber();
+      },
+      child: Material(
+        type: MaterialType.transparency,
+        child: AppLoadingOverlay(
+          isLoading: flow.isSaving || flow.isLocating || flow.isPreparingPhoto,
+          message: flow.isSaving
+              ? 'Saving…'
+              : flow.isPreparingPhoto
+              ? 'Preparing photo…'
+              : 'Finding your location…',
+          child: _buildForm(flow),
+        ),
       ),
     );
   }
@@ -224,7 +267,9 @@ class _AboutYouBodyState extends State<_AboutYouBody> {
     final point = flow.mapPoint;
     return AppScreen(
       title: 'About you',
-      showBack: widget.fromProfile,
+      // From Profile: back to Profile. During sign-up: change the number.
+      showBack: true,
+      onBack: widget.fromProfile ? null : _changePhoneNumber,
       children: [
         // The photo is as tall as the two name fields beside it.
         Row(
@@ -263,6 +308,14 @@ class _AboutYouBodyState extends State<_AboutYouBody> {
               ),
             ),
           ],
+        ),
+        AppLabeledField(
+          label: 'Email (optional)',
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          onChanged: flow.setEmail,
+          errorText: flow.errorFor(ProfileField.email),
         ),
         const AppSectionLabel('Home address'),
         Align(
@@ -324,12 +377,11 @@ class _AboutYouBodyState extends State<_AboutYouBody> {
             const SizedBox(width: 10),
             Expanded(
               child: AppLabeledField(
-                label: 'ZIP code',
+                label: 'ZIP (optional)',
                 controller: _zip,
                 keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
+                textInputAction: TextInputAction.next,
                 onChanged: flow.setZip,
-                errorText: flow.errorFor(ProfileField.zip),
               ),
             ),
           ],

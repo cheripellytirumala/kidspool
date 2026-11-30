@@ -22,6 +22,7 @@ abstract interface class AuthRemoteDataSource {
     required String firstName,
     required String lastName,
     required bool startNow,
+    String? email,
   });
 
   Future<void> addAddress(HomeAddress address);
@@ -89,6 +90,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String firstName,
     required String lastName,
     required bool startNow,
+    String? email,
   }) async {
     try {
       await _apiClient.rpc<void>(
@@ -97,6 +99,10 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
           'firstName': firstName,
           'lastName': lastName,
           'startNow': startNow,
+          // Optional; blank keeps the saved one.
+          'email': (email == null || email.trim().isEmpty)
+              ? null
+              : email.trim(),
         },
         parser: (_) {},
       );
