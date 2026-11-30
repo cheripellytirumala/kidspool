@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../../../common/core/di/injection_container.dart';
 import '../../../common/core/router/app_routes.dart';
+import '../../../common/domain/repositories/account_repository.dart';
+import '../../../profile/presentation/widgets/profile_sheets.dart';
 import '../../../common/presentation/theme/app_colors.dart';
 import '../../../common/presentation/theme/app_text_styles.dart';
 import '../../core/constants/auth_styles.dart';
@@ -15,6 +17,15 @@ import '../widgets/auth_back_button.dart';
 import '../widgets/camera_controls.dart';
 import '../widgets/id_viewfinder.dart';
 import '../../../common/presentation/theme/app_system_ui.dart';
+
+/// Route arguments for [ScanPhotoIdScreen].
+class ScanIdArgs {
+  const ScanIdArgs({this.allowSkip = true});
+
+  /// Shows "Skip for now" (sign-up only; not from Profile or after a
+  /// rejected ID).
+  final bool allowSkip;
+}
 
 /// V1 · Scan photo ID — Figma node 1018:8233.
 ///
@@ -49,9 +60,23 @@ class _ScanBody extends StatefulWidget {
 }
 
 class _ScanBodyState extends State<_ScanBody> {
+  /// Whether the server allows "Skip for now"
+  /// (`app_settings.license_skip_allowed`); hidden until known.
+  bool _skipAllowed = false;
+  bool _skipping = false;
+  int _kidsCount = 0;
+
   @override
   void initState() {
     super.initState();
+    sl<AccountRepository>().getMyStatus().then((result) {
+      final status = result.toNullable();
+      if (!mounted || status == null) return;
+      setState(() {
+        _skipAllowed = status.licenseSkipAllowed;
+        _kidsCount = status.kidsCount;
+      });
+    });
     final flow = context.read<AuthFlowProvider>();
     // Restore the saved name (lost after an app restart) for the ID check.
     flow.restoreFromProfile();
@@ -80,6 +105,44 @@ class _ScanBodyState extends State<_ScanBody> {
     } else {
       navigator.pushReplacementNamed(AppRoutes.aboutYou);
     }
+  }
+
+  /// "Skip for now": carry on without the license. The parent can ask for
+  /// rides and adds the license later in Profile; they can't give rides
+  /// until it's approved.
+  Future<void> _skip() async {
+    final scan = context.read<ScanIdProvider>();
+    if (scan.isBusy || _skipping) return;
+    final ok = await showProfileConfirm(
+      context,
+      title: 'Skip the license for now?',
+      message:
+          'You can still ask for rides. To give rides, add your driver’s '
+          'license later in Profile.',
+      confirmLabel: 'Skip for now',
+    );
+    if (!ok || !mounted) return;
+    // Saved on the account, so it holds on any phone and never carries
+    // over to another account on this one.
+    setState(() => _skipping = true);
+    final result = await sl<AccountRepository>().setLicenseSkipped(
+      skipped: true,
+    );
+    if (!mounted) return;
+    setState(() => _skipping = false);
+    if (result.getLeft().toNullable() case final failure?) {
+      return showAppSnack(
+        context,
+        failure.code == 'license_skip_not_allowed'
+            ? 'Please scan your license to continue.'
+            : failure.message,
+      );
+    }
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      _kidsCount > 0 ? AppRoutes.home : AppRoutes.addChild,
+      (route) => false,
+    );
   }
 
   Future<void> _capture(
@@ -157,13 +220,16 @@ class _ScanBodyState extends State<_ScanBody> {
     final frontDone = flow.idFrontPath != null;
     final backDone = !flow.idNeedsBack || flow.idBackPath != null;
     final idTypes = flow.allowedIdTypes;
+    final args = ModalRoute.settingsOf(context)?.arguments;
+    final allowSkip =
+        _skipAllowed && (args is! ScanIdArgs || args.allowSkip);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: AppSystemUi.light,
       child: Scaffold(
         backgroundColor: AppColors.inverse,
         body: AppLoadingOverlay(
-          isLoading: scan.isBusy,
+          isLoading: scan.isBusy || _skipping,
           dark: true,
           child: Stack(
             children: [
@@ -182,8 +248,14 @@ class _ScanBodyState extends State<_ScanBody> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(32, 8, 32, 8),
-                              child: AuthBackButton(onPressed: _back),
+                              padding: const EdgeInsets.fromLTRB(32, 8, 24, 8),
+                              child: Row(
+                                children: [
+                                  AuthBackButton(onPressed: _back),
+                                  const Spacer(),
+                                  if (allowSkip) _SkipButton(onPressed: _skip),
+                                ],
+                              ),
                             ),
                             Padding(
                               padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
@@ -353,6 +425,34 @@ class _ScanBodyState extends State<_ScanBody> {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Skip for now" pill at the top right, readable on the dark camera view.
+class _SkipButton extends StatelessWidget {
+  const _SkipButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0x33FFFFFF),
+      shape: const StadiumBorder(
+        side: BorderSide(color: Color(0x55FFFFFF)),
+      ),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          child: Text(
+            'Skip for now',
+            style: AppTextStyles.label.copyWith(color: AppColors.textOnDark),
           ),
         ),
       ),

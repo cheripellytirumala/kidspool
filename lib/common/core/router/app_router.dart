@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../presentation/widgets/back_to_home_scope.dart';
+import '../../presentation/widgets/double_back_to_exit_scope.dart';
 
 import '../../../ask_ride/presentation/screens/ask_ride_details_screen.dart';
 import '../../../ask_ride/presentation/screens/message_sent_screen.dart';
@@ -133,6 +134,8 @@ abstract final class AppRouter {
           child: page,
         );
       }
+      // The dashboard: Back twice to close the app.
+      if (name == AppRoutes.home) page = DoubleBackToExitScope(child: page);
       return page;
     }
 

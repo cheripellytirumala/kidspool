@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../Auth/domain/entities/phone_country.dart';
+
 /// Contact details of the signed-in parent (`profiles` row).
 class ProfileDetails extends Equatable {
   const ProfileDetails({
@@ -19,19 +21,14 @@ class ProfileDetails extends Equatable {
   /// Optional contact email from About you.
   final String? email;
 
-  /// "+1 (415) 555-0142" for US numbers, otherwise the raw value.
+  /// "+1 (415) 555-0142" (US), "+91 98765 43210" (India), otherwise the raw
+  /// value.
   String? get displayPhone {
     final raw = phone?.trim();
     if (raw == null || raw.isEmpty) return null;
-    final digits = raw.replaceAll(RegExp(r'\D'), '');
-    final national = switch (digits.length) {
-      11 when digits.startsWith('1') => digits.substring(1),
-      10 => digits,
-      _ => null,
-    };
-    if (national == null) return raw;
-    return '+1 (${national.substring(0, 3)}) '
-        '${national.substring(3, 6)}-${national.substring(6)}';
+    final parsed = PhoneCountry.parse(raw);
+    if (parsed == null) return raw;
+    return parsed.country.formatInternational(parsed.digits);
   }
 
   @override

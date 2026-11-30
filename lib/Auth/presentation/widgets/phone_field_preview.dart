@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../../../common/presentation/theme/app_assets.dart';
 import '../../../common/presentation/theme/app_colors.dart';
 import '../../../common/presentation/theme/app_dimens.dart';
 import '../../../common/presentation/theme/app_text_styles.dart';
-import '../../../common/presentation/widgets/app_icon.dart';
+import '../../domain/entities/phone_country.dart';
+import 'phone_country_button.dart';
 
 /// Non-editable copy of the focused "Input · Phone" field, shown behind the
 /// S03a code sheet.
 class PhoneFieldPreview extends StatelessWidget {
-  const PhoneFieldPreview({super.key, required this.value});
+  const PhoneFieldPreview({
+    super.key,
+    required this.value,
+    required this.country,
+  });
 
   final String value;
+  final PhoneCountry country;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +29,7 @@ class PhoneFieldPreview extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const AppIcon(AppAssets.iconPhone, size: 20),
+          PhoneCountryButton(country: country),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

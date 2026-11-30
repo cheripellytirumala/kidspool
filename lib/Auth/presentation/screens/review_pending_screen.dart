@@ -9,6 +9,7 @@ import '../../../common/presentation/widgets/app_button.dart';
 import '../../../common/presentation/widgets/app_loader.dart';
 import '../../../common/presentation/widgets/app_snack.dart';
 import '../providers/auth_flow_provider.dart';
+import 'scan_photo_id_screen.dart' show ScanIdArgs;
 import '../providers/review_status_provider.dart';
 
 /// "We're reviewing your ID" — shown while `profiles.onboarding_status` is
@@ -55,7 +56,11 @@ class _ReviewPendingBodyState extends State<_ReviewPendingBody> {
 
   void _retake() {
     sl<AuthFlowProvider>().clearIdPhotos();
-    Navigator.pushNamed(context, AppRoutes.scanPhotoId);
+    Navigator.pushNamed(
+      context,
+      AppRoutes.scanPhotoId,
+      arguments: const ScanIdArgs(allowSkip: false),
+    );
   }
 
   @override

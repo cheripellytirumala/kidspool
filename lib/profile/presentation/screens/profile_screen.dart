@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../auth/presentation/screens/scan_photo_id_screen.dart'
+    show ScanIdArgs;
 import '../../../auth/presentation/screens/about_you_screen.dart'
     show AboutYouArgs;
 import '../../../add_kids/presentation/screens/add_child_screen.dart'
@@ -342,7 +344,10 @@ class _ProfileActions {
     arguments: const AboutYouArgs(fromProfile: true),
   );
 
-  void scanLicense() => _push(AppRoutes.scanPhotoId);
+  void scanLicense() => _push(
+    AppRoutes.scanPhotoId,
+    arguments: const ScanIdArgs(allowSkip: false),
+  );
 
   void editKid(String id) =>
       _push(AppRoutes.addChild, arguments: AddChildArgs(childId: id));

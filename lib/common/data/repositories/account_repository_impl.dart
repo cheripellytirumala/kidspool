@@ -36,6 +36,17 @@ class AccountRepositoryImpl implements AccountRepository {
   );
 
   @override
+  Future<Either<Failure, Unit>> setLicenseSkipped({required bool skipped}) =>
+      ErrorHandler.guard(tag: 'Account.setLicenseSkipped', () async {
+        await _api.rpc<void>(
+          ApiConstants.setLicenseSkipped,
+          params: {'skipped': skipped},
+          parser: (_) {},
+        );
+        return unit;
+      });
+
+  @override
   Future<void> signOut() async {
     try {
       await _beforeSignOut?.call();

@@ -33,11 +33,13 @@ class AppSelectCard extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         decoration: BoxDecoration(
-          color: selected ? AppColors.limeTint : AppColors.surface,
+          // Unselected: white with a light border (grey fill read as
+          // disabled).
+          color: selected ? AppColors.limeTint : AppColors.screen,
           borderRadius: BorderRadius.circular(AppDimens.radiusCard),
           border: Border.all(
-            color: selected ? AppColors.ink : Colors.transparent,
-            width: 2,
+            color: selected ? AppColors.ink : const Color(0xFFDADADA),
+            width: selected ? 2 : 1.2,
           ),
         ),
         child: Material(
@@ -55,7 +57,7 @@ class AppSelectCard extends StatelessWidget {
                       height: 48,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: selected ? AppColors.lime : AppColors.screen,
+                        color: selected ? AppColors.lime : AppColors.surface,
                         shape: BoxShape.circle,
                       ),
                       child: icon,
