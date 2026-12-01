@@ -757,10 +757,7 @@ enum ProfileField {
   city('Enter your city', 'city'),
   state('Enter your state', 'state'),
   role('Choose how you’ll use RideHuddleAI', 'how you’ll use RideHuddleAI'),
-  guardian(
-    'Confirm you’re 18 or older',
-    '18 or older box',
-  ),
+  guardian('Confirm you’re 18 or older', '18 or older box'),
   terms('Agree to the Terms and Privacy Policy', 'Terms box');
 
   const ProfileField(this.message, this.short);

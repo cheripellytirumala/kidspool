@@ -23,6 +23,8 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // White Android navigation bar by default (screens override per theme).
   SystemChrome.setSystemUIOverlayStyle(AppSystemUi.dark);
+  // Portrait only (also set in AndroidManifest.xml and Info.plist).
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await initDependencies();
   // S19 / S20 system notifications + push (push stays off without Firebase
   // config). Not awaited: never delays the first frame.

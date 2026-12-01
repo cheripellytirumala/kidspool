@@ -42,6 +42,57 @@ class _FakeTracking implements RideTrackingRepository {
     ),
   );
 
+  /// Three riders on one trip around San Francisco: one on board, one
+  /// being picked up, one still waiting.
+  @override
+  Future<Either<Failure, List<RideTracking>>> getTrip(String requestId) async {
+    final now = DateTime.now();
+    RideTracking rider(
+      String id,
+      String kid,
+      String parent,
+      GeoPoint home, {
+      bool on = false,
+      bool aboard = false,
+      int minutes = 20,
+    }) => RideTracking(
+      requestId: id,
+      status: on || started
+          ? RideTrackingStatus.inProgress
+          : RideTrackingStatus.confirmed,
+      isDriver: true,
+      pickupAt: now.add(Duration(minutes: minutes)),
+      startedAt: on || started ? now : null,
+      pickedUpAt: aboard ? now : null,
+      pickup: RideStop(label: '$parent’s home', point: home),
+      school: const RideStop(
+        label: 'Lincoln Elementary',
+        point: GeoPoint(37.7793, -122.4193),
+      ),
+      kids: [RideKid(id: 'k-$id', firstName: kid)],
+      parent: RidePerson(name: '$parent Lee', initials: parent[0]),
+    );
+    return Right([
+      rider(
+        'r0',
+        'Noah',
+        'Ava',
+        const GeoPoint(37.7510, -122.4310),
+        on: true,
+        aboard: true,
+        minutes: 5,
+      ),
+      (await getTracking(requestId)).getOrElse((_) => throw StateError('')),
+      rider(
+        'r2',
+        'Mia',
+        'Liam',
+        const GeoPoint(37.7680, -122.4020),
+        minutes: 35,
+      ),
+    ]);
+  }
+
   @override
   Future<Either<Failure, Unit>> startRide(String requestId) async {
     started = true;

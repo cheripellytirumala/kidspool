@@ -96,8 +96,10 @@ class _Leading extends StatelessWidget {
     NotificationKind.rideArrived ||
     NotificationKind.rideOverdue ||
     NotificationKind.rideAutoEnded => NotificationsAssets.pin,
-    NotificationKind.rideCancelled => NotificationsAssets.bell,
+    NotificationKind.rideCancelled ||
+    NotificationKind.driveCancelled => NotificationsAssets.bell,
     NotificationKind.rideConfirmed ||
+    NotificationKind.driveBooked ||
     NotificationKind.offerDeclined ||
     NotificationKind.offerReceived =>
       notification.otherInitials == null ? NotificationsAssets.bell : null,

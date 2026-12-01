@@ -253,10 +253,11 @@ class AskRideProvider extends ChangeNotifier {
   // ── Kids ────────────────────────────────────────────────────────────────
 
   /// Selected kids with no school yet (added later from Profile): the ride
-  /// can't go to "their school" until one is set.
+  /// can't go to "their school" until one is set. Not asked for "You": your
+  /// own rides go wherever you pick.
   List<AskRideKid> get selectedKidsWithoutSchool => [
     for (final k in _selectedKids)
-      if (k.schoolId == null) k,
+      if (k.schoolId == null && !k.isSelf) k,
   ];
 
   /// The school to offer them: a selected sibling's, else any kid's.
@@ -292,6 +293,32 @@ class AskRideProvider extends ChangeNotifier {
     _isSettingSchool = false;
     notifyListeners();
     return failure?.message;
+  }
+
+  /// Selected riders a saved [place] could be added for, right in Ask for
+  /// a ride: those without a place yet ("You", or a member added without
+  /// one). Empty when [place] isn't a saved place, nobody is missing it, or
+  /// a selected rider already goes somewhere else (that needs other riders).
+  List<AskRideKid> ridersMissingPlace(SavedPlace place) {
+    if (place.kind != PlaceKind.school) return const [];
+    final selected = _selectedKids;
+    if (selected.any((k) => k.schoolId != null && k.schoolId != place.id)) {
+      return const [];
+    }
+    return [
+      for (final k in selected)
+        if (k.schoolId == null) k,
+    ];
+  }
+
+  /// Adds [place] for each of [riders] (see [ridersMissingPlace]); the ride
+  /// then goes there. Returns an error message, or null.
+  Future<String?> addPlaceFor(List<AskRideKid> riders, SavedPlace place) async {
+    for (final k in riders) {
+      final error = await giveKidSchool(k, place);
+      if (error != null) return error;
+    }
+    return null;
   }
 
   bool isKidSelected(String id) => _draft.kidIds.contains(id);

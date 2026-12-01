@@ -10,7 +10,6 @@ import '../../../common/presentation/theme/app_colors.dart';
 import '../../../common/presentation/theme/app_dimens.dart';
 import '../../../common/presentation/theme/app_text_styles.dart';
 import '../../../common/presentation/widgets/app_button.dart';
-import '../../../common/presentation/widgets/app_icon.dart';
 import '../../../common/presentation/widgets/app_loader.dart';
 import '../../../common/presentation/widgets/app_snack.dart';
 import '../../../messages/domain/entities/ride_group.dart';
@@ -19,6 +18,7 @@ import '../../../messages/presentation/widgets/group_chat_widgets.dart'
 import '../../../messages/presentation/widgets/group_name_dialog.dart';
 import '../../core/constants/home_assets.dart';
 import '../../core/constants/home_text_styles.dart';
+import '../../domain/entities/family.dart';
 import '../../domain/entities/kid_place.dart';
 import '../providers/families_near_you_provider.dart';
 import '../widgets/circle_icon_button.dart';
@@ -34,16 +34,15 @@ import '../../../common/presentation/theme/app_system_ui.dart';
 /// F14 · Families near you.
 ///
 /// * Browse (Figma 1018:11305): place switch + family list. Tapping a family
-///   starts selecting with that family checked.
-/// * Select (1018:9238 / 1018:9436): ride summary, filters, "Select All",
-///   checkable rows, Cancel / Say Hi → "Send Message" sheet → message sent.
-///   "Start a group" (1–7 families) names a ride group and opens its chat.
+///   opens the "Send Message" sheet for that family only.
+/// * After asking for a ride ([selectArgument]): ride summary and the
+///   user's chats on top; tapping a family sends them the request.
+/// * Picking a group ([groupArgument], from Ride groups): "Select All",
+///   checkable rows, Cancel / "Start a group" (1–7 families) names a ride
+///   group and opens its chat. The only mode with checkboxes.
 ///
 /// Families come from `get_families_near_me`; the place switch has one chip
 /// per school in the results. Pull to refresh.
-///
-/// Push with `arguments: FamiliesNearYouScreen.selectArgument` (or `true`)
-/// to open straight in select mode from the ask-for-a-ride flow.
 class FamiliesNearYouScreen extends StatelessWidget {
   const FamiliesNearYouScreen({super.key, this.startInSelectMode});
 
@@ -51,17 +50,23 @@ class FamiliesNearYouScreen extends StatelessWidget {
   final bool? startInSelectMode;
 
   static const String selectArgument = 'select';
+  static const String groupArgument = 'group';
 
   @override
   Widget build(BuildContext context) {
     final args = ModalRoute.settingsOf(context)?.arguments;
     final select =
         startInSelectMode ?? (args == selectArgument || args == true);
+    final pickGroup = args == groupArgument;
 
     return ChangeNotifierProvider<FamiliesNearYouProvider>(
       create: (_) {
         final provider = sl<FamiliesNearYouProvider>();
-        if (select) provider.startInSelectMode();
+        if (pickGroup) {
+          provider.startPickingGroup();
+        } else if (select) {
+          provider.startInSelectMode();
+        }
         Future.microtask(provider.load);
         return provider;
       },
@@ -76,179 +81,182 @@ class _FamiliesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<FamiliesNearYouProvider>();
-    final selecting = provider.isSelecting;
+    final picking = provider.isPickingGroup;
 
-    return PopScope(
-      // Back while selecting (opened from Home) returns to browsing.
-      canPop: !selecting || provider.startedInSelectMode,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) provider.cancelSelection();
-      },
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: AppSystemUi.dark,
-        child: Scaffold(
-          backgroundColor: AppColors.screen,
-          body: AppLoadingOverlay(
-            isLoading: provider.isLoading || provider.isCreatingGroup,
-            child: SafeArea(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: CircleIconButton(
-                      asset: HomeAssets.iconArrowLeft,
-                      tooltip: 'Back',
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppSystemUi.dark,
+      child: Scaffold(
+        backgroundColor: AppColors.screen,
+        body: AppLoadingOverlay(
+          isLoading: provider.isLoading || provider.isCreatingGroup,
+          child: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: CircleIconButton(
+                    asset: HomeAssets.iconArrowLeft,
+                    tooltip: 'Back',
+                    onPressed: () => Navigator.of(context).maybePop(),
                   ),
-                  Expanded(
-                    child: RefreshIndicator(
-                      onRefresh: provider.load,
-                      color: AppColors.ink,
-                      child: ListView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                        children: [
-                          Text(
-                            'Families near you',
-                            style: AppTextStyles.displayL,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Going to the same places as your members',
-                            style: HomeTextStyles.bodyM,
-                          ),
+                ),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: provider.load,
+                    color: AppColors.ink,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                      children: [
+                        Text(
+                          'Families near you',
+                          style: AppTextStyles.displayL,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          picking
+                              ? 'Pick the families for your group'
+                              : 'Going to the same places as your members',
+                          style: HomeTextStyles.bodyM,
+                        ),
+                        const SizedBox(height: 12),
+                        if (picking && provider.families.isNotEmpty) ...[
+                          const _PlaceSwitch(),
                           const SizedBox(height: 12),
-                          if (selecting) ...[
-                            if (provider.ride case final ride?)
-                              RideSummaryCard(
-                                ride: ride,
-                                onEdit: () => _editRide(context, provider),
-                              ),
-                            // Already chatting: send the ride straight there.
-                            if (provider.groups.isNotEmpty) ...[
-                              const SizedBox(height: 16),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      'SEND TO A CHAT YOU HAVE',
-                                      style: HomeTextStyles.labelM.copyWith(
-                                        color: AppColors.textSecondary,
-                                      ),
+                          _SelectAllRow(
+                            checked: provider.allVisibleSelected,
+                            onTap: provider.toggleAllVisible,
+                          ),
+                        ] else if (provider.startedInSelectMode) ...[
+                          if (provider.ride case final ride?)
+                            RideSummaryCard(
+                              ride: ride,
+                              onEdit: () => _editRide(context, provider),
+                            ),
+                          // Already chatting: send the ride straight there.
+                          if (provider.groups.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'SEND TO A CHAT YOU HAVE',
+                                    style: HomeTextStyles.labelM.copyWith(
+                                      color: AppColors.textSecondary,
                                     ),
                                   ),
-                                  if (provider.hiddenGroupCount > 0)
-                                    _ExpandGroupsButton(
-                                      expanded: provider.groupsExpanded,
-                                      hidden: provider.hiddenGroupCount,
-                                      onTap: provider.toggleGroups,
-                                    ),
-                                ],
-                              ),
-                              for (final g in provider.visibleGroups) ...[
-                                const SizedBox(height: 8),
-                                _GroupSendRow(
-                                  group: g,
-                                  sending: provider.sendingToGroupId == g.id,
-                                  onSend: () =>
-                                      _sendRideToGroup(context, provider, g),
                                 ),
+                                if (provider.hiddenGroupCount > 0)
+                                  _ExpandGroupsButton(
+                                    expanded: provider.groupsExpanded,
+                                    hidden: provider.hiddenGroupCount,
+                                    onTap: provider.toggleGroups,
+                                  ),
                               ],
-                              const SizedBox(height: 16),
-                              Text(
-                                'OR SAY HI TO FAMILIES',
-                                style: HomeTextStyles.labelM.copyWith(
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ],
-                            if (provider.families.isNotEmpty) ...[
-                              const SizedBox(height: 12),
-                              // F14: All and each school / activity.
-                              const _PlaceSwitch(),
-                              const SizedBox(height: 12),
-                              _SelectAllRow(
-                                checked: provider.allVisibleSelected,
-                                onTap: provider.toggleAllVisible,
-                              ),
-                            ],
-                          ] else if (provider.families.isNotEmpty)
-                            const _PlaceSwitch(),
-                          if (provider.emptyMessage case final message?) ...[
-                            const SizedBox(height: 12),
-                            _EmptyCard(
-                              message: message,
-                              actionLabel:
-                                  provider.emptyState ==
-                                      FamiliesEmptyState.noSchool
-                                  ? 'Add your members’ place'
-                                  : null,
-                              onAction: () => Navigator.pushNamed(
-                                context,
-                                AppRoutes.whereKidsGo,
-                              ).then((_) => provider.load()),
                             ),
-                          ],
-                          if (provider.placeEmptyMessage
-                              case final message?) ...[
-                            const SizedBox(height: 12),
+                            for (final g in provider.visibleGroups) ...[
+                              const SizedBox(height: 8),
+                              _GroupSendRow(
+                                group: g,
+                                sending: provider.sendingToGroupId == g.id,
+                                onSend: () =>
+                                    _sendRideToGroup(context, provider, g),
+                              ),
+                            ],
+                            const SizedBox(height: 16),
                             Text(
-                              message,
+                              'OR SAY HI TO A FAMILY',
                               style: HomeTextStyles.labelM.copyWith(
                                 color: AppColors.textSecondary,
                               ),
                             ),
                           ],
-                          for (final family in provider.visibleFamilies) ...[
+                          if (provider.families.isNotEmpty) ...[
                             const SizedBox(height: 12),
-                            // Long-press: report or block this parent.
-                            GestureDetector(
-                              onLongPress: () => showSafetyActions(
-                                context,
-                                SafetyTarget(
-                                  userId: family.id,
-                                  name: family.parentName,
-                                  initials: family.initials,
-                                  context: ReportContext.family,
-                                ),
-                              ),
-                              child: FamilyListCard(
-                                family: family,
-                                selectable: selecting,
-                                selected: provider.isSelected(family),
-                                onTap: () => selecting
-                                    ? provider.toggle(family)
-                                    : provider.beginSelection(family),
+                            // F14: All and each school / activity.
+                            const _PlaceSwitch(),
+                          ],
+                        ] else if (provider.families.isNotEmpty)
+                          const _PlaceSwitch(),
+                        if (provider.emptyMessage case final message?) ...[
+                          const SizedBox(height: 12),
+                          _EmptyCard(
+                            message: message,
+                            actionLabel:
+                                provider.emptyState ==
+                                    FamiliesEmptyState.noSchool
+                                ? 'Add your members’ place'
+                                : null,
+                            onAction: () => Navigator.pushNamed(
+                              context,
+                              AppRoutes.whereKidsGo,
+                            ).then((_) => provider.load()),
+                          ),
+                        ],
+                        if (provider.placeEmptyMessage case final message?) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            message,
+                            style: HomeTextStyles.labelM.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                        for (final family in provider.visibleFamilies) ...[
+                          const SizedBox(height: 12),
+                          // Long-press: report or block this parent.
+                          GestureDetector(
+                            onLongPress: () => showSafetyActions(
+                              context,
+                              SafetyTarget(
+                                userId: family.id,
+                                name: family.parentName,
+                                initials: family.initials,
+                                context: ReportContext.family,
                               ),
                             ),
-                          ],
+                            child: FamilyListCard(
+                              family: family,
+                              selectable: picking,
+                              selected: picking && provider.isSelected(family),
+                              onTap: () => picking
+                                  ? provider.toggle(family)
+                                  : _sayHi(context, provider, family),
+                            ),
+                          ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
-                  if (selecting)
-                    _SelectActions(
-                      canSayHi: provider.hasSelection,
-                      onCancel: () => provider.startedInSelectMode
-                          ? Navigator.of(context).maybePop()
-                          : provider.cancelSelection(),
-                      onSayHi: () => SendMessageSheet.show(
-                        context,
-                        provider: provider,
-                        onSend: () => _send(context, provider),
-                      ),
-                      onStartGroup: provider.canStartGroup
-                          ? () => _startGroup(context, provider)
-                          : null,
-                    ),
-                ],
-              ),
+                ),
+                if (picking)
+                  _GroupActions(
+                    onCancel: () => Navigator.of(context).maybePop(),
+                    onStartGroup: provider.canStartGroup
+                        ? () => _startGroup(context, provider)
+                        : null,
+                  ),
+              ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// Tapping a family: the Send Message sheet, for that family only.
+  void _sayHi(
+    BuildContext context,
+    FamiliesNearYouProvider provider,
+    Family family,
+  ) {
+    provider.selectOnly(family);
+    SendMessageSheet.show(
+      context,
+      provider: provider,
+      title: 'Say hi to ${family.parentName}',
+      onSend: () => _send(context, provider),
     );
   }
 
@@ -286,6 +294,14 @@ class _FamiliesView extends StatelessWidget {
     if (!context.mounted) return;
     if (groupId == null) {
       if (error != null) showAppSnack(context, error);
+      return;
+    }
+    if (provider.isPickingGroup) {
+      // Back from the new chat returns to Ride groups.
+      Navigator.of(context).pushReplacementNamed(
+        AppRoutes.groupChat,
+        arguments: GroupChatArgs(groupId: groupId, name: name),
+      );
       return;
     }
     if (!provider.startedInSelectMode) provider.cancelSelection();
@@ -497,62 +513,35 @@ class _SelectAllRow extends StatelessWidget {
   }
 }
 
-class _SelectActions extends StatelessWidget {
-  const _SelectActions({
-    required this.canSayHi,
-    required this.onCancel,
-    required this.onSayHi,
-    this.onStartGroup,
-  });
+/// Picking a group: Cancel / "Start a group" (disabled until 1–7 families
+/// are ticked).
+class _GroupActions extends StatelessWidget {
+  const _GroupActions({required this.onCancel, this.onStartGroup});
 
-  final bool canSayHi;
   final VoidCallback onCancel;
-  final VoidCallback onSayHi;
-
-  /// "Start a group"; hidden when null (no selection or too many).
   final VoidCallback? onStartGroup;
 
   @override
   Widget build(BuildContext context) {
-    final row = Row(
-      children: [
-        Expanded(
-          child: _PillAction(
-            color: AppColors.surface,
-            onTap: onCancel,
-            child: Text('Cancel', style: AppTextStyles.label),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _PillAction(
-            color: AppColors.lime,
-            onTap: canSayHi ? onSayHi : null,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const AppIcon(HomeAssets.iconCheck),
-                const SizedBox(width: 12),
-                Text('Say Hi', style: HomeTextStyles.buttonL),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
         children: [
-          if (onStartGroup != null) ...[
-            Semantics(
+          Expanded(
+            child: _PillAction(
+              color: AppColors.surface,
+              onTap: onCancel,
+              child: Text('Cancel', style: AppTextStyles.label),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Semantics(
               button: true,
               label: 'Start a group',
               excludeSemantics: true,
               child: _PillAction(
-                color: AppColors.surface,
+                color: AppColors.lime,
                 onTap: onStartGroup,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -563,14 +552,12 @@ class _SelectActions extends StatelessWidget {
                       color: AppColors.ink,
                     ),
                     const SizedBox(width: 10),
-                    Text('Start a group', style: AppTextStyles.label),
+                    Text('Start a group', style: HomeTextStyles.buttonL),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-          ],
-          row,
+          ),
         ],
       ),
     );

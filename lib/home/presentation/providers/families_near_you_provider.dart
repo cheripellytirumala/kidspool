@@ -169,7 +169,6 @@ class FamiliesNearYouProvider extends ChangeNotifier {
   List<Family> _families = const [];
   List<KidPlace> _places = const [];
   bool _hasSchool = true;
-  bool _selectAllOnLoad = false;
 
   FamiliesMode _mode = FamiliesMode.browse;
   bool _startedInSelectMode = false;
@@ -282,10 +281,6 @@ class FamiliesNearYouProvider extends ChangeNotifier {
     }
     final ids = {for (final f in families) f.id};
     _selectedIds.retainAll(ids);
-    if (_selectAllOnLoad && families.isNotEmpty) {
-      _selectAllOnLoad = false;
-      _selectedIds.addAll(ids);
-    }
   }
 
   /// [shared] plus the user's own stored places no family shares yet; the
@@ -439,16 +434,36 @@ class FamiliesNearYouProvider extends ChangeNotifier {
     return visible.isNotEmpty && visible.every(isSelected);
   }
 
-  /// Opens the screen straight in select mode with every family checked,
-  /// as in the Figma flow after asking for a ride (families loaded later
-  /// are checked when they arrive).
+  /// Opens the screen from the ask-for-a-ride flow: the ride summary and
+  /// the user's chats show, and tapping a family sends them the request.
   void startInSelectMode() {
     _startedInSelectMode = true;
     _mode = FamiliesMode.select;
+    _selectedIds.clear();
+    notifyListeners();
+  }
+
+  bool _pickingGroup = false;
+
+  /// Opened from Ride groups › "Start a group": the only mode where
+  /// families are ticked (several at once) to make a group.
+  bool get isPickingGroup => _pickingGroup;
+
+  void startPickingGroup() {
+    _pickingGroup = true;
+    _mode = FamiliesMode.select;
+    _selectedIds.clear();
+    notifyListeners();
+  }
+
+  /// Tapping a family: the Send Message sheet goes to [family] only, with
+  /// the template message.
+  void selectOnly(Family family) {
     _selectedIds
       ..clear()
-      ..addAll(_families.map((f) => f.id));
-    _selectAllOnLoad = _families.isEmpty;
+      ..add(family.id);
+    _useTemplate = true;
+    _customMessage = '';
     notifyListeners();
   }
 

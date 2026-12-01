@@ -1,4 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kidspool/common/core/di/injection_container.dart';
+import 'package:kidspool/common/core/network/auth_token_provider.dart';
+import 'package:kidspool/common/core/services/add_members_skip_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:kidspool/common/core/router/app_routes.dart';
 import 'package:kidspool/common/core/router/onboarding_route.dart';
 import 'package:kidspool/common/domain/entities/my_status.dart';
@@ -104,6 +108,47 @@ void main() {
         OnboardingRoute.of(rejected, riderOnly: false),
         AppRoutes.reviewPending,
       );
+    });
+  });
+
+  group('"Skip for now" on Add a member', () {
+    Future<SharedPreferences> signIn(String userId) async {
+      await sl.reset();
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final tokens = InMemoryAuthTokenProvider();
+      await tokens.saveSession(
+        AuthSession(
+          accessToken: 'a',
+          refreshToken: 'r',
+          expiresAt: 0,
+          userId: userId,
+        ),
+      );
+      sl
+        ..registerSingleton<SharedPreferences>(prefs)
+        ..registerSingleton<AuthTokenProvider>(tokens);
+      return prefs;
+    }
+
+    tearDown(sl.reset);
+
+    test('not skipped: sign-up still offers Add a member', () async {
+      await signIn('u1');
+      expect(OnboardingRoute.membersOrHome(0), AppRoutes.addChild);
+      expect(OnboardingRoute.membersOrHome(1), AppRoutes.home);
+    });
+
+    test('skipped: Home from now on, for that account only', () async {
+      final prefs = await signIn('u1');
+      await AddMembersSkipStore.markSkipped(prefs, 'u1');
+      expect(OnboardingRoute.membersOrHome(0), AppRoutes.home);
+      expect(
+        OnboardingRoute.of(_status(OnboardingStatus.approved), riderOnly: true),
+        AppRoutes.home,
+      );
+      // Another account on the same phone is still asked.
+      expect(AddMembersSkipStore.hasSkipped(prefs, 'u2'), isFalse);
     });
   });
 }

@@ -6,14 +6,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kidspool/common/core/config/environment.dart';
 import 'package:kidspool/common/core/di/injection_container.dart';
 import 'package:kidspool/common/presentation/theme/app_theme.dart';
-import 'package:kidspool/common/presentation/widgets/app_loader.dart';
 import 'package:kidspool/onboarding/presentation/providers/app_version_provider.dart';
 import 'package:kidspool/onboarding/presentation/screens/splash_screen.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The splash mark must sit at the exact screen centre (matching the native
-/// launch screen) whatever the safe-area insets are.
+/// The splash intro (assets/images/splash.gif) fills the whole screen,
+/// centred (matching the native launch screen), whatever the safe-area
+/// insets are; the version shows on top of it.
 void main() {
   setUpAll(() async {
     final loader = FontLoader('HankenGrotesk');
@@ -33,7 +33,7 @@ void main() {
   };
 
   devices.forEach((name, device) {
-    testWidgets('splash mark is centred on $name', (tester) async {
+    testWidgets('splash intro fills the screen on $name', (tester) async {
       final (size, padding) = device;
       tester.view
         ..physicalSize = size
@@ -49,9 +49,18 @@ void main() {
       );
       await tester.pump();
 
-      final mark = tester.getCenter(find.byType(AppLoader));
-      expect(mark.dx, moreOrLessEquals(size.width / 2, epsilon: 0.5));
-      expect(mark.dy, moreOrLessEquals(size.height / 2, epsilon: 0.5));
+      final intro = find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName == SplashScreen.animation,
+      );
+      expect(intro, findsOneWidget);
+      final rect = tester.getRect(intro);
+      expect(rect.size, size); // edge to edge, under the status bar too
+      expect(rect.center.dx, moreOrLessEquals(size.width / 2, epsilon: 0.5));
+      expect(rect.center.dy, moreOrLessEquals(size.height / 2, epsilon: 0.5));
+      expect(find.textContaining('v'), findsWidgets); // version on top
       expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox());

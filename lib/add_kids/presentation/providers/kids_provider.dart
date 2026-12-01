@@ -402,6 +402,25 @@ class KidsProvider extends ChangeNotifier {
     return null;
   }
 
+  /// Deletes location [placeId] for every member who goes there: a main
+  /// place is cleared on the server, an extra place is removed from the
+  /// list. Returns an error message, or null.
+  Future<String?> deleteLocation(String placeId, {required bool isMain}) async {
+    if (isMain) {
+      final result = await _repository.clearPlace(placeId);
+      final failure = result.getLeft().toNullable();
+      if (failure != null) return failure.message;
+      await load(force: true);
+      return null;
+    }
+    final index = _activities.indexWhere((s) => s.placeId == placeId);
+    if (index == -1) return null;
+    _activities.removeAt(index);
+    _saveActivities();
+    notifyListeners();
+    return null;
+  }
+
   void _removeFromActivity(String placeId, String childId) {
     final index = _activities.indexWhere((s) => s.placeId == placeId);
     if (index == -1) return;

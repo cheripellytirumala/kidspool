@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kidspool/common/core/error/exceptions.dart';
 import 'package:kidspool/ride_tracking/data/data_sources/local/ride_location_data_source.dart';
 import 'package:kidspool/ride_tracking/data/data_sources/remote/ride_tracking_remote_data_source.dart';
 import 'package:kidspool/ride_tracking/data/models/ride_fix.dart';
@@ -17,12 +18,34 @@ class _Gps implements RideLocationDataSource {
 }
 
 class _Remote implements RideTrackingRemoteDataSource {
+  _Remote({this.hasDriverRpc = true});
+
+  /// False: an older server without `update_driver_location`.
+  final bool hasDriverRpc;
+
+  /// Every position sent (either call).
   final sent = <RideFix>[];
+
+  /// Per-ride calls (`update_ride_location`), by ride.
+  final perRide = <String>[];
+
+  /// `update_driver_location` calls.
+  int driverCalls = 0;
 
   @override
   Future<double?> updateLocation(String requestId, RideFix at) async {
     sent.add(at);
+    perRide.add(requestId);
     return null;
+  }
+
+  @override
+  Future<void> updateDriverLocation(RideFix at) async {
+    if (!hasDriverRpc) {
+      throw ServerException('not found', 404, null, const {'code': 'PGRST202'});
+    }
+    driverCalls++;
+    sent.add(at);
   }
 
   @override
@@ -73,6 +96,56 @@ void main() {
     );
     await tester.pump(RideLocationReporter.interval);
     expect(remote.sent.map((f) => f.latitude), everyElement(11.0));
+
+    reporter.stop();
+    await gps.controller.close();
+  });
+
+  testWidgets('several riders on the road: ONE update per tick for all', (
+    tester,
+  ) async {
+    final gps = _Gps();
+    final remote = _Remote();
+    final reporter = RideLocationReporter(location: gps, tracking: remote)
+      ..start('r1')
+      ..start('r2')
+      ..start('r3');
+    expect(reporter.requestIds, {'r1', 'r2', 'r3'});
+
+    gps.controller.add(const RideFix(latitude: 11.0, longitude: 76.9));
+    await tester.pump();
+    await tester.pump(RideLocationReporter.interval);
+    await tester.pump(RideLocationReporter.interval);
+    expect(remote.driverCalls, 3); // not 9
+    expect(remote.perRide, isEmpty);
+
+    // One rider dropped off: the others keep being shared.
+    reporter.stopFor('r1');
+    expect(reporter.requestIds, {'r2', 'r3'});
+    await tester.pump(RideLocationReporter.interval);
+    expect(remote.driverCalls, 4);
+
+    // Last rider dropped off: sharing stops.
+    reporter
+      ..stopFor('r2')
+      ..stopFor('r3');
+    expect(reporter.requestIds, isEmpty);
+    await tester.pump(const Duration(seconds: 30));
+    expect(remote.driverCalls, 4);
+    await gps.controller.close();
+  });
+
+  testWidgets('older server: falls back to one call per ride', (tester) async {
+    final gps = _Gps();
+    final remote = _Remote(hasDriverRpc: false);
+    final reporter = RideLocationReporter(location: gps, tracking: remote)
+      ..start('r1')
+      ..start('r2');
+
+    gps.controller.add(const RideFix(latitude: 11.0, longitude: 76.9));
+    await tester.pump(); // driver call fails: switches to per ride
+    await tester.pump(RideLocationReporter.interval);
+    expect(remote.perRide, ['r1', 'r2']);
 
     reporter.stop();
     await gps.controller.close();

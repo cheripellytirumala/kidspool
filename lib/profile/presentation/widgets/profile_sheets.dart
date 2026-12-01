@@ -139,6 +139,43 @@ Future<AddressAction?> showAddressActionsSheet(
   );
 }
 
+/// What to do with a location in Profile.
+enum LocationAction { edit, delete }
+
+/// "Lincoln Elementary · Emma & Noah": change who goes there, or delete it.
+Future<LocationAction?> showLocationActionsSheet(
+  BuildContext context, {
+  required String name,
+  required String detail,
+}) {
+  return _sheet<LocationAction>(
+    context,
+    (context) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(name, style: AppTextStyles.headingH3),
+        if (detail.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(detail, style: AppTextStyles.body),
+        ],
+        const SizedBox(height: 20),
+        AppButton(
+          label: 'Change who goes there',
+          variant: AppButtonVariant.dark,
+          onPressed: () => Navigator.pop(context, LocationAction.edit),
+        ),
+        const SizedBox(height: 10),
+        AppButton(
+          label: 'Delete location',
+          variant: AppButtonVariant.outline,
+          onPressed: () => Navigator.pop(context, LocationAction.delete),
+        ),
+      ],
+    ),
+  );
+}
+
 /// Asks for a short name for a new address. Returns `null` when cancelled.
 Future<String?> showAddressLabelDialog(
   BuildContext context, {

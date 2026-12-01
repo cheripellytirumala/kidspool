@@ -66,7 +66,6 @@ class _AboutYouBody extends StatefulWidget {
 }
 
 class _AboutYouBodyState extends State<_AboutYouBody> {
-
   late final AuthFlowProvider _flow = context.read<AuthFlowProvider>();
 
   late final TextEditingController _firstName = TextEditingController(
@@ -459,7 +458,8 @@ class _AboutYouBodyState extends State<_AboutYouBody> {
               error: flow.errorFor(ProfileField.guardian) != null,
               child: AppCheckboxRow(
                 value: flow.isGuardian,
-                label: 'I’m 18 or older, and I only add people I’m responsible for or who agreed to it',
+                label:
+                    'I’m 18 or older, and I only add people I’m responsible for or who agreed to it',
                 onChanged: flow.setGuardian,
               ),
             ),

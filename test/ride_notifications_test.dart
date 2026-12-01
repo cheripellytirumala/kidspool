@@ -47,7 +47,7 @@ void main() {
       expect(RideAlertPayload.decode('not json'), isNull);
       expect(RideAlertPayload.decode('[1]'), isNull);
       expect(
-        RideAlertPayload.decode('{"kind":"ride_request","requestId":"x"}'),
+        RideAlertPayload.decode('{"kind":"ride_expired","requestId":"x"}'),
         isNull,
       );
       expect(RideAlertPayload.decode('{"kind":"ride_started"}'), isNull);

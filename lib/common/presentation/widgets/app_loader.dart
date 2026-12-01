@@ -1,25 +1,53 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
 
 import '../theme/app_assets.dart';
 import '../theme/app_colors.dart';
 import 'app_icon.dart';
 
-/// Activity indicator built from the app icon: the lime app mark gently
-/// pulses (scale + glow) while work is in progress.
+/// Activity indicator: the RideHuddleAI loader animation
+/// ([animation], Lottie, transparent) while work is in progress.
+///
+/// Timing, so it never flashes a single frame:
+/// * it appears only after [delay] (fast calls show nothing),
+/// * one loop takes [loop],
+/// * [AppLoadingOverlay] keeps it up until that loop has played.
+///
+/// With reduced motion it holds still; if the file can't load, the lime app
+/// mark gently pulses instead.
 ///
 /// Use [AppLoader.glyph] inside small surfaces such as buttons, where only the
 /// route glyph is shown in the given [color].
 class AppLoader extends StatefulWidget {
-  const AppLoader({super.key, this.size = 72, this.semanticsLabel = 'Loading'})
-    : color = null,
-      _glyphOnly = false;
+  const AppLoader({
+    super.key,
+    this.size = 72,
+    this.semanticsLabel = 'Loading',
+    this.delay = defaultDelay,
+  }) : color = null,
+       _glyphOnly = false;
 
   const AppLoader.glyph({
     super.key,
     this.size = 26,
     this.color = AppColors.ink,
     this.semanticsLabel = 'Loading',
-  }) : _glyphOnly = true;
+  }) : _glyphOnly = true,
+       delay = Duration.zero;
+
+  /// The loader animation (Lottie, 240×240; drawn at [loop] speed).
+  static const String animation = 'assets/animations/loader.json';
+
+  /// One full loop (the file's own 2 s, played faster).
+  static const Duration loop = Duration(milliseconds: 1200);
+
+  /// Calls that finish sooner never show a loader.
+  static const Duration defaultDelay = Duration(milliseconds: 300);
+
+  /// Wait before appearing (the space is kept, so nothing moves).
+  final Duration delay;
 
   /// Edge length of the mark (or of the glyph in [AppLoader.glyph]).
   final double size;
@@ -31,12 +59,30 @@ class AppLoader extends StatefulWidget {
   State<AppLoader> createState() => _AppLoaderState();
 }
 
-class _AppLoaderState extends State<AppLoader>
-    with SingleTickerProviderStateMixin {
+class _AppLoaderState extends State<AppLoader> with TickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 850),
   )..repeat(reverse: true);
+
+  /// Drives the Lottie animation: one loop per [AppLoader.loop].
+  late final AnimationController _lottie = AnimationController(
+    vsync: this,
+    duration: AppLoader.loop,
+  );
+
+  late bool _visible = widget.delay <= Duration.zero;
+  Timer? _delay;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_visible) {
+      _delay = Timer(widget.delay, () {
+        if (mounted) setState(() => _visible = true);
+      });
+    }
+  }
 
   late final Animation<double> _t = CurvedAnimation(
     parent: _controller,
@@ -45,6 +91,8 @@ class _AppLoaderState extends State<AppLoader>
 
   @override
   void dispose() {
+    _delay?.cancel();
+    _lottie.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -52,7 +100,8 @@ class _AppLoaderState extends State<AppLoader>
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (reduceMotion) {
+    // The pulse is only for the button glyph; the full loader is Lottie.
+    if (reduceMotion || !widget._glyphOnly) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat(reverse: true);
@@ -62,7 +111,33 @@ class _AppLoaderState extends State<AppLoader>
       label: widget.semanticsLabel,
       liveRegion: true,
       child: ExcludeSemantics(
-        child: widget._glyphOnly ? _buildGlyph() : _buildMark(),
+        child: widget._glyphOnly
+            ? _buildGlyph()
+            : _buildAnimation(animate: !reduceMotion),
+      ),
+    );
+  }
+
+  /// Same footprint as the old pulsing mark (size × 1.3), so no screen
+  /// layout moves.
+  Widget _buildAnimation({required bool animate}) {
+    final box = widget.size * 1.3;
+    if (!_visible) return SizedBox.square(dimension: box);
+    if (animate && !_lottie.isAnimating) {
+      _lottie.repeat();
+    } else if (!animate) {
+      _lottie.stop();
+    }
+    return SizedBox.square(
+      dimension: box,
+      child: Lottie.asset(
+        AppLoader.animation,
+        controller: _lottie,
+        width: box,
+        height: box,
+        fit: BoxFit.contain,
+        frameRate: FrameRate.max,
+        errorBuilder: (_, _, _) => _buildMark(),
       ),
     );
   }
@@ -123,7 +198,12 @@ class _AppLoaderState extends State<AppLoader>
 /// Shows a centered [AppLoader] over [child] while [isLoading] is true, on
 /// a dim backdrop. The page stays visible (dimmed) underneath and touches
 /// are blocked so actions can't be repeated.
-class AppLoadingOverlay extends StatelessWidget {
+///
+/// Timing: the loader appears only if the work takes longer than
+/// [AppLoader.defaultDelay] (touches are blocked from the start anyway), and
+/// once it's up it stays until one full [AppLoader.loop] has played — so it
+/// never flashes a single frame.
+class AppLoadingOverlay extends StatefulWidget {
   const AppLoadingOverlay({
     super.key,
     required this.isLoading,
@@ -145,34 +225,102 @@ class AppLoadingOverlay extends StatelessWidget {
   static const Color scrimColor = Color(0x59000000); // black 35%
 
   @override
+  State<AppLoadingOverlay> createState() => _AppLoadingOverlayState();
+}
+
+class _AppLoadingOverlayState extends State<AppLoadingOverlay> {
+  bool _shown = false;
+
+  /// One full loop has played since the loader appeared.
+  bool _loopDone = false;
+  Timer? _showTimer;
+  Timer? _loopTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(AppLoadingOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isLoading != widget.isLoading) _sync();
+  }
+
+  @override
+  void dispose() {
+    _showTimer?.cancel();
+    _loopTimer?.cancel();
+    super.dispose();
+  }
+
+  void _sync() {
+    if (widget.isLoading) {
+      if (!_shown) {
+        _showTimer ??= Timer(AppLoader.defaultDelay, () {
+          _showTimer = null;
+          if (!mounted || !widget.isLoading) return;
+          setState(() {
+            _shown = true;
+            _loopDone = false;
+          });
+          // When the first loop ends: hide then if the work is done.
+          _loopTimer?.cancel();
+          _loopTimer = Timer(AppLoader.loop, () {
+            _loopTimer = null;
+            _loopDone = true;
+            _hideIfDone();
+          });
+        });
+      }
+      return;
+    }
+    // Done before the loader appeared: it never shows.
+    _showTimer?.cancel();
+    _showTimer = null;
+    _hideIfDone();
+  }
+
+  /// Hides once the work is done AND one loop has played.
+  void _hideIfDone() {
+    if (!mounted || widget.isLoading || !_shown || !_loopDone) return;
+    setState(() => _shown = false);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final message = widget.message;
     return Stack(
       children: [
-        child,
+        widget.child,
         Positioned.fill(
-          child: IgnorePointer(
-            ignoring: !isLoading,
+          // Blocks taps while working, even before the loader shows (so an
+          // action can't be sent twice); lets them through otherwise.
+          child: AbsorbPointer(
+            absorbing: widget.isLoading || _shown,
             child: AnimatedOpacity(
-              opacity: isLoading ? 1 : 0,
+              opacity: _shown ? 1 : 0,
               duration: const Duration(milliseconds: 180),
-              child: isLoading
+              child: _shown
                   ? ColoredBox(
                       // Dims the page and blocks taps while working.
-                      color: scrimColor,
+                      color: AppLoadingOverlay.scrimColor,
                       child: Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const AppLoader(),
+                            // The overlay already waited: no second delay.
+                            const AppLoader(delay: Duration.zero),
                             if (message != null) ...[
                               const SizedBox(height: 8),
-                              _MessagePill(message: message!, dark: dark),
+                              _MessagePill(message: message, dark: widget.dark),
                             ],
                           ],
                         ),
                       ),
                     )
-                  : const SizedBox.shrink(),
+                  : const SizedBox.expand(),
             ),
           ),
         ),

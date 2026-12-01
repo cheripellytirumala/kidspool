@@ -157,21 +157,30 @@ class RideOverdueBanner extends StatelessWidget {
   }
 }
 
-/// Small text button under the sheet: "Cancel ride".
+/// Small text button under the sheet: "Cancel ride" before pick-up, "End
+/// ride" once the rider is in the car.
 class CancelRideLink extends StatelessWidget {
-  const CancelRideLink({super.key, required this.onPressed, this.busy = false});
+  const CancelRideLink({
+    super.key,
+    required this.onPressed,
+    this.busy = false,
+    this.endsEarly = false,
+  });
 
   final VoidCallback onPressed;
   final bool busy;
+  final bool endsEarly;
 
   @override
   Widget build(BuildContext context) {
     return TextButton(
       onPressed: busy ? null : onPressed,
-      child: Text(
-        busy ? 'Cancelling…' : 'Cancel ride',
-        style: RideTextStyles.labelM.copyWith(color: RideColors.sos),
-      ),
+      child: Text(switch ((busy, endsEarly)) {
+        (true, true) => 'Ending…',
+        (true, false) => 'Cancelling…',
+        (false, true) => 'End ride',
+        (false, false) => 'Cancel ride',
+      }, style: RideTextStyles.labelM.copyWith(color: RideColors.sos)),
     );
   }
 }
@@ -206,30 +215,55 @@ abstract final class RideSafetyDialogs {
 
   /// Either side: confirm cancelling a started ride. Returns the reason
   /// (may be empty) or null when kept.
+  /// [endsEarly]: the rider is already in the car ("End ride").
   static Future<String?> confirmCancel(
     BuildContext context, {
     required bool isDriver,
     required String otherName,
+    bool endsEarly = false,
   }) {
-    final reasons = isDriver
-        ? const ['Can’t make it to the pick-up', 'Car trouble', 'Other']
-        : const [
-            'Ride Partner isn’t coming',
-            'Plans changed',
-            'Found another ride',
-            'Other',
-          ];
+    final reasons = switch ((isDriver, endsEarly)) {
+      (true, false) => const [
+        'Can’t make it to the pick-up',
+        'Car trouble',
+        'Other',
+      ],
+      (false, false) => const [
+        'Ride Partner isn’t coming',
+        'Plans changed',
+        'Found another ride',
+        'Other',
+      ],
+      (true, true) => const [
+        'Rider asked to stop',
+        'Car trouble',
+        'Emergency',
+        'Other',
+      ],
+      (false, true) => const [
+        'Plans changed',
+        'Not comfortable',
+        'Emergency',
+        'Other',
+      ],
+    };
     return showDialog<String>(
       context: context,
       builder: (context) {
         var picked = reasons.first;
         return StatefulBuilder(
           builder: (context, setState) => _shell([
-            Text('Cancel this ride?', style: AppTextStyles.headingH3),
+            Text(
+              endsEarly ? 'End this ride now?' : 'Cancel this ride?',
+              style: AppTextStyles.headingH3,
+            ),
             const SizedBox(height: 8),
             Text(
-              'The members haven’t been picked up yet. $otherName will be told '
-              'right away.',
+              endsEarly
+                  ? 'The ride stops here for both of you. Make sure everyone '
+                        'is somewhere safe. $otherName will be told right away.'
+                  : 'The members haven’t been picked up yet. $otherName will '
+                        'be told right away.',
               style: AppTextStyles.bodyL,
             ),
             const SizedBox(height: 12),
@@ -249,14 +283,14 @@ abstract final class RideSafetyDialogs {
             ),
             const SizedBox(height: 12),
             AppButton(
-              label: 'Cancel ride',
+              label: endsEarly ? 'End ride' : 'Cancel ride',
               variant: AppButtonVariant.dark,
               onPressed: () =>
                   Navigator.of(context).pop(picked == 'Other' ? '' : picked),
             ),
             const SizedBox(height: 8),
             AppButton(
-              label: 'Keep ride',
+              label: endsEarly ? 'Keep riding' : 'Keep ride',
               variant: AppButtonVariant.light,
               onPressed: () => Navigator.of(context).pop(),
             ),

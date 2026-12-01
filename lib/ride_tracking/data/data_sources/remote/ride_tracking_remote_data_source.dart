@@ -17,10 +17,17 @@ import 'ride_tracking_error_messages.dart';
 abstract interface class RideTrackingRemoteDataSource {
   Future<RideTracking> getTracking(String requestId, {bool includePath});
 
+  /// Ride Partner: every rider on the trip of [requestId]. Empty on a server
+  /// without `get_my_trip`.
+  Future<List<RideTracking>> getTrip(String requestId);
+
   Future<void> startRide(String requestId, RideFix? at);
 
   /// Returns the miles driven since pickup.
   Future<double?> updateLocation(String requestId, RideFix at);
+
+  /// One position for all the driver's rides in progress.
+  Future<void> updateDriverLocation(RideFix at);
 
   /// [pin] is the requesting parent's 4-digit code.
   Future<void> markPickedUp(String requestId, RideFix? at, {String? pin});
@@ -67,6 +74,43 @@ class RideTrackingRemoteDataSourceImpl implements RideTrackingRemoteDataSource {
   }
 
   @override
+  Future<List<RideTracking>> getTrip(String requestId) async {
+    final List<Map<String, dynamic>> rows;
+    try {
+      rows = await _rpc<List<Map<String, dynamic>>>(
+        RideTrackingApiConstants.getMyTrip,
+        {'requestId': requestId},
+        'We couldn’t load your trip. Please try again.',
+        parser: (json) => [
+          if (json is List)
+            for (final row in json.whereType<Map>())
+              Map<String, dynamic>.from(row),
+        ],
+      );
+    } on ServerException catch (e) {
+      // Older server: the screen shows just this ride.
+      if (e.data['code'] == 'PGRST202' ||
+          (e.statusCode == 404 && e.code == null)) {
+        return const [];
+      }
+      rethrow;
+    }
+    final urls = await _signPhotos([
+      for (final row in rows) ...RideTrackingModel.kidPhotoPaths(row),
+    ]);
+    try {
+      return [
+        for (final row in rows)
+          RideTrackingModel.fromJson(row, photoUrls: urls),
+      ];
+    } on AppException {
+      rethrow;
+    } catch (_) {
+      throw const ParsingException();
+    }
+  }
+
+  @override
   Future<void> startRide(String requestId, RideFix? at) => _rpc<void>(
     RideTrackingApiConstants.startRide,
     {'requestId': requestId, ...?at?.toPointParams()},
@@ -81,6 +125,14 @@ class RideTrackingRemoteDataSourceImpl implements RideTrackingRemoteDataSource {
     'We couldn’t share your location.',
     parser: (json) =>
         json is Map ? (json['distanceMiles'] as num?)?.toDouble() : null,
+  );
+
+  @override
+  Future<void> updateDriverLocation(RideFix at) => _rpc<void>(
+    RideTrackingApiConstants.updateDriverLocation,
+    at.toLocationParams(),
+    'We couldn’t share your location.',
+    parser: (_) {},
   );
 
   @override

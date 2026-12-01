@@ -10,6 +10,7 @@ class AskRideKid extends Equatable {
     this.schoolName,
     this.needsBooster = false,
     this.age,
+    this.isSelf = false,
   });
 
   /// US guidance: kids ride in a booster seat until about age 8 (and
@@ -17,7 +18,15 @@ class AskRideKid extends Equatable {
   static const int boosterUntilAge = 8;
 
   final String id;
+
+  /// First name, used in messages to other members.
   final String name;
+
+  /// The account holder: shown as "You".
+  final bool isSelf;
+
+  /// On the rider chips: "You" or the first name.
+  String get label => isSelf ? 'You' : name;
 
   /// Signed photo URL or bundled asset path; `null` shows initials.
   final String? photo;
@@ -41,5 +50,13 @@ class AskRideKid extends Equatable {
   String get initial => name.isEmpty ? '?' : name[0].toUpperCase();
 
   @override
-  List<Object?> get props => [id, name, photo, schoolId, needsBooster, age];
+  List<Object?> get props => [
+    id,
+    name,
+    photo,
+    schoolId,
+    needsBooster,
+    age,
+    isSelf,
+  ];
 }

@@ -14,5 +14,9 @@ abstract interface class AccountRepository {
   /// account (`set_license_skipped`).
   Future<Either<Failure, Unit>> setLicenseSkipped({required bool skipped});
 
+  /// Tells the server this account gives rides (or only needs them).
+  /// Returns whether it can give rides now (`canGiveRides`).
+  Future<Either<Failure, bool>> setGivesRides({required bool givesRides});
+
   Future<void> signOut();
 }

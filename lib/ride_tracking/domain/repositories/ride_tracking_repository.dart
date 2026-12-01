@@ -11,6 +11,9 @@ abstract interface class RideTrackingRepository {
     bool includePath = false,
   });
 
+  /// Ride Partner: every rider on the trip of [requestId], in pick-up order.
+  Future<Either<Failure, List<RideTracking>>> getTrip(String requestId);
+
   /// Ride Partner — any time while the ride is confirmed.
   Future<Either<Failure, Unit>> startRide(String requestId);
 

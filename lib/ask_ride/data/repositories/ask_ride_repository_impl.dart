@@ -44,6 +44,7 @@ class AskRideRepositoryImpl implements AskRideRepository {
             schoolName: k.schoolName,
             needsBooster: k.needsBooster,
             age: k.displayAge,
+            isSelf: k.isSelf,
           ),
       ],
     );

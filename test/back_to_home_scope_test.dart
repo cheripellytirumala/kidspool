@@ -84,4 +84,41 @@ void main() {
     expect(find.text('HOME'), findsOneWidget);
     expect(key.currentState!.canPop(), isFalse);
   });
+
+  testWidgets('a ride opened from Notifications: Back returns there', (
+    tester,
+  ) async {
+    final key = GlobalKey<NavigatorState>();
+    Route<void> route(RouteSettings s) => MaterialPageRoute<void>(
+      settings: s,
+      builder: (context) => switch (s.name) {
+        AppRoutes.home => const Text('HOME'),
+        AppRoutes.notifications => const Text('NOTIFICATIONS'),
+        _ => BackToHomeScope(
+          popToRoot: true,
+          child: TextButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            child: Text('back ${s.name}'),
+          ),
+        ),
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorKey: key,
+        initialRoute: AppRoutes.home,
+        onGenerateInitialRoutes: (n) => [route(RouteSettings(name: n))],
+        onGenerateRoute: route,
+      ),
+    );
+    key.currentState!
+      ..pushNamed(AppRoutes.notifications)
+      ..pushNamed(AppRoutes.rideRequestDetail)
+      ..pushNamed(AppRoutes.liveTracking);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('back ${AppRoutes.liveTracking}'));
+    await tester.pumpAndSettle();
+    expect(find.text('NOTIFICATIONS'), findsOneWidget);
+    expect(find.text('HOME'), findsNothing);
+  });
 }

@@ -37,6 +37,9 @@ abstract interface class KidsRemoteDataSource {
   /// Replaces the parent's activities on the server.
   Future<void> setActivities(List<KidActivity> activities);
 
+  /// Removes main place [placeId] from every member who has it.
+  Future<void> clearPlace(String placeId);
+
   /// The parent's activities from the server.
   Future<List<KidActivity>> getActivities();
 
@@ -248,6 +251,13 @@ class KidsRemoteDataSourceImpl implements KidsRemoteDataSource {
         .map((e) => Map<String, dynamic>.from(e))
         .toList(growable: false);
   }
+
+  @override
+  Future<void> clearPlace(String placeId) => _apiClient.rpc<void>(
+    KidsApiConstants.clearMyPlace,
+    params: {'placeId': placeId},
+    parser: (_) {},
+  );
 
   @override
   Future<void> setActivities(List<KidActivity> activities) =>

@@ -13,6 +13,7 @@ import '../../core/constants/messages_styles.dart';
 import '../../core/utils/messages_format.dart';
 import '../../domain/entities/ride_request.dart';
 import '../providers/ride_request_detail_provider.dart';
+import '../widgets/far_pickup_check.dart';
 import '../widgets/messages_common.dart';
 import '../widgets/messages_list_widgets.dart';
 
@@ -227,6 +228,12 @@ class _IncomingBody extends StatelessWidget {
     final provider = context.read<RideRequestDetailProvider>();
     final navigator = Navigator.of(context);
     final me = provider.myUserId;
+    final go = await confirmFarPickup(
+      context,
+      requestId: request.id,
+      riderName: request.parent?.firstName ?? 'This member',
+    );
+    if (!go || !context.mounted) return;
     final (outcome, error) = await provider.offer();
     if (!context.mounted) return;
     if (outcome == null) {

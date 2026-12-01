@@ -160,6 +160,22 @@ class MessagesRepositoryImpl implements MessagesRepository {
       ErrorHandler.guard(() => _remote.offerRide(requestId), tag: _tag);
 
   @override
+  Future<Either<Failure, double?>> pickupDistanceFromMe({
+    String? requestId,
+    String? askId,
+    required double latitude,
+    required double longitude,
+  }) => ErrorHandler.guard(
+    () => _remote.pickupDistanceFromMe(
+      requestId: requestId,
+      askId: askId,
+      latitude: latitude,
+      longitude: longitude,
+    ),
+    tag: _tag,
+  );
+
+  @override
   Future<Either<Failure, Unit>> withdrawOffer(String offerId) =>
       ErrorHandler.guard(() async {
         await _remote.withdrawOffer(offerId);

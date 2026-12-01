@@ -83,7 +83,7 @@ class _AllSetView extends StatelessWidget {
                   KidAvatar(child: child, size: 40),
                   Expanded(
                     child: Text(
-                      '${child.firstName} · ${kids.placesCountLabel(child.id)}',
+                      '${child.displayName} · ${kids.placesCountLabel(child.id)}',
                       style: KidsTextStyles.labelL.copyWith(
                         color: AppColors.textOnDark,
                       ),

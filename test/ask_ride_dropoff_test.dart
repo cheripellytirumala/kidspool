@@ -19,6 +19,7 @@ import 'package:kidspool/ask_ride/domain/usecases/search_drop_off_places.dart';
 import 'package:kidspool/ask_ride/presentation/providers/ask_ride_provider.dart';
 import 'package:kidspool/ask_ride/presentation/providers/drop_off_search_provider.dart';
 import 'package:kidspool/ask_ride/presentation/widgets/ask_ride_sheet.dart';
+import 'package:kidspool/ask_ride/presentation/widgets/add_place_sheet.dart';
 import 'package:kidspool/ask_ride/presentation/widgets/drop_off_picker_sheet.dart';
 import 'package:kidspool/ask_ride/presentation/widgets/place_picker_sheet.dart';
 import 'package:kidspool/add_kids/domain/repositories/kids_repository.dart';
@@ -505,6 +506,77 @@ void main() {
       expect(provider.validationError, isNull);
     });
 
+    test(
+      '"You" picks a saved place that isn’t yours: add it right there',
+      () async {
+        repo = _FakeRepo(
+          kids: [
+            const AskRideKid(id: 'me', name: 'Sai', isSelf: true),
+            const AskRideKid(
+              id: 'k1',
+              name: 'Emma',
+              schoolId: 's1',
+              schoolName: 'Lincoln Elementary',
+            ),
+          ],
+          places: const [_home, _lincoln],
+        );
+        provider = AskRideProvider(
+          getRideOptions: GetRideOptions(repo),
+          addSavedPlace: AddSavedPlace(repo),
+          repository: repo,
+          timeZone: _FixedTimeZone(),
+        );
+        await provider.load();
+        for (final id in [...provider.draft.kidIds]) {
+          provider.toggleKid(id);
+        }
+        provider
+          ..setOnce(
+            date: DateTime.now().add(const Duration(days: 3)),
+            time: const RideTime(8, 30),
+          )
+          ..toggleKid('me')
+          ..setDropOff(_lincoln);
+        // No "has no place yet" card for yourself; the place is offered instead.
+        expect(provider.selectedKidsWithoutSchool, isEmpty);
+        expect(provider.validationError, 'Drop-off must be Sai’s place.');
+        expect(provider.ridersMissingPlace(_lincoln).map((k) => k.id), ['me']);
+
+        expect(
+          await provider.addPlaceFor(
+            provider.ridersMissingPlace(_lincoln),
+            _lincoln,
+          ),
+          isNull,
+        );
+        expect(repo.schoolsSet, {'me': 's1'});
+        expect(provider.draft.dropOff, _lincoln);
+        expect(provider.validationError, isNull);
+      },
+    );
+
+    test('no offer when a rider already goes somewhere else', () async {
+      repo = _FakeRepo(
+        kids: [
+          const AskRideKid(id: 'me', name: 'Sai', isSelf: true),
+          const AskRideKid(id: 'k1', name: 'Emma', schoolId: 'other'),
+        ],
+        places: const [_home, _lincoln],
+      );
+      provider = AskRideProvider(
+        getRideOptions: GetRideOptions(repo),
+        addSavedPlace: AddSavedPlace(repo),
+        repository: repo,
+        timeZone: _FixedTimeZone(),
+      );
+      await provider.load();
+      if (!provider.draft.kidIds.contains('me')) provider.toggleKid('me');
+      if (!provider.draft.kidIds.contains('k1')) provider.toggleKid('k1');
+      expect(provider.ridersMissingPlace(_lincoln), isEmpty);
+      expect(provider.ridersMissingPlace(_home), isEmpty);
+    });
+
     test('Swap: school → home sends the school as pickupAddress', () async {
       await setUpProvider();
       provider.swapRoute();
@@ -843,6 +915,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Lincoln Elementary'), findsWidgets);
     expect(find.text('Add new location'), findsOneWidget);
+  });
+
+  testWidgets('nothing saved yet: opens on the search, no trip to Profile', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChangeNotifierProvider<DropOffSearchProvider>(
+            create: (_) => DropOffSearchProvider(
+              searchPlaces: SearchDropOffPlaces(_FakePlaces()),
+            ),
+            child: const DropOffPickerSheet(
+              schools: [],
+              selected: null,
+              emptyMessage: 'No saved locations yet.',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Search a place, address or zip code'), findsOneWidget);
+    expect(find.text('Saved locations'), findsOneWidget);
+    expect(find.textContaining('Profile →'), findsNothing);
+  });
+
+  testWidgets('Add place sheet: "you" and both buttons', (tester) async {
+    bool? answer;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => answer = await showAskRideSheet<bool>(
+                context,
+                const AddPlaceSheet(
+                  place: _lincoln,
+                  riders: [AskRideKid(id: 'me', name: 'Sai', isSelf: true)],
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add Lincoln Elementary?'), findsOneWidget);
+    expect(find.textContaining('saved as a place for you yet'), findsOneWidget);
+    await tester.tap(find.text('Add and drop off here'));
+    await tester.pumpAndSettle();
+    expect(answer, isTrue);
   });
 }
 

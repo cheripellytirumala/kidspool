@@ -11,17 +11,25 @@ import '../providers/families_near_you_provider.dart';
 import 'circle_icon_button.dart';
 
 /// F14 "Send Message" bottom sheet: pick the template or write your own,
-/// then send to every selected parent.
+/// then send it to the family that was tapped.
 class SendMessageSheet extends StatefulWidget {
-  const SendMessageSheet({super.key, required this.onSend});
+  const SendMessageSheet({
+    super.key,
+    required this.onSend,
+    this.title = 'Send Message',
+  });
 
   final VoidCallback onSend;
+
+  /// Heading, e.g. "Say hi to Sarah M.".
+  final String title;
 
   /// Shows the sheet over a 55% scrim, sharing [provider] with the screen.
   static Future<void> show(
     BuildContext context, {
     required FamiliesNearYouProvider provider,
     required VoidCallback onSend,
+    String title = 'Send Message',
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -34,7 +42,7 @@ class SendMessageSheet extends StatefulWidget {
       ),
       builder: (_) => ChangeNotifierProvider.value(
         value: provider,
-        child: SendMessageSheet(onSend: onSend),
+        child: SendMessageSheet(onSend: onSend, title: title),
       ),
     );
   }
@@ -89,10 +97,7 @@ class _SendMessageSheetState extends State<SendMessageSheet> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Send Message',
-                      style: HomeTextStyles.headingH2,
-                    ),
+                    child: Text(widget.title, style: HomeTextStyles.headingH2),
                   ),
                   CircleIconButton(
                     asset: HomeAssets.iconClose,
@@ -207,8 +212,8 @@ class _PrivacyNote extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'All members see your first name, your members’ grades and shared '
-              'places — not your address. They can accept or decline.',
+              'They see your first name and the places you share — not your '
+              'address. They can accept or decline.',
               style: HomeTextStyles.captionM.copyWith(
                 color: AppColors.textPrimary,
               ),

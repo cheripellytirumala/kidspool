@@ -49,10 +49,12 @@ class _NotificationsView extends StatelessWidget {
       NotificationKind.rideOverdue => (AppRoutes.liveTracking, RideArgs(id)),
       NotificationKind.rideArrived ||
       NotificationKind.rideAutoEnded => (AppRoutes.rideCompleted, RideArgs(id)),
-      NotificationKind.rideRequest => (
+      NotificationKind.rideRequest || NotificationKind.driveCancelled => (
         AppRoutes.rideRequestDetail,
         RideRequestArgs(requestId: id),
       ),
+      // Booked: the driver's ride screen (Start ride, the trip).
+      NotificationKind.driveBooked => (AppRoutes.liveTracking, RideArgs(id)),
       NotificationKind.driverCancelled ||
       NotificationKind.rideMissed ||
       NotificationKind.rideExpired ||

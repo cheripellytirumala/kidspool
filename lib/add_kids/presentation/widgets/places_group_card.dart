@@ -165,7 +165,7 @@ class _AlsoGoingPill extends StatelessWidget {
           KidAvatar(child: kids.first, size: 18),
           Flexible(
             child: Text(
-              'Also: ${kids.map((k) => k.firstName).join(', ')}',
+              'Also: ${kids.map((k) => k.displayName).join(', ')}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: KidsTextStyles.captionM.copyWith(

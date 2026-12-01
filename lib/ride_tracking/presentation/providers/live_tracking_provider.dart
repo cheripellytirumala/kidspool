@@ -10,6 +10,7 @@ import '../../domain/entities/ride_tracking.dart';
 import '../../domain/usecases/cancel_active_ride.dart';
 import '../../domain/usecases/complete_ride.dart';
 import '../../domain/usecases/get_ride_tracking.dart';
+import '../../domain/usecases/get_ride_trip.dart';
 import '../../domain/usecases/mark_picked_up.dart';
 import '../../domain/usecases/start_ride.dart';
 import '../../domain/usecases/start_sharing_ride_location.dart';
@@ -34,9 +35,11 @@ class LiveTrackingProvider extends ChangeNotifier {
     required StopSharingRideLocation stopSharing,
     ({double latitude, double longitude})? Function()? driverPosition,
     CancelActiveRide? cancelActiveRide,
+    GetRideTrip? getRideTrip,
     this.pollInterval = RideTrackingApiConstants.trackingPollInterval,
     this.askDriverForPin = RideFeatures.driverPickupPin,
   }) : _cancelActiveRide = cancelActiveRide,
+       _getRideTrip = getRideTrip,
        _getRideTracking = getRideTracking,
        _startRide = startRide,
        _markPickedUp = markPickedUp,
@@ -53,6 +56,11 @@ class LiveTrackingProvider extends ChangeNotifier {
   bool _autoDropTried = false;
 
   final CancelActiveRide? _cancelActiveRide;
+
+  /// Ride Partner: every rider on the trip (`get_my_trip`), refreshed with
+  /// each poll.
+  final GetRideTrip? _getRideTrip;
+  List<RideTracking> _trip = const [];
   final GetRideTracking _getRideTracking;
   final StartRide _startRide;
   final MarkPickedUp _markPickedUp;
@@ -80,6 +88,52 @@ class LiveTrackingProvider extends ChangeNotifier {
   bool _disposed = false;
 
   String? get requestId => _requestId;
+
+  /// Ride Partner with several riders: all of them, in pick-up order (the
+  /// shown ride included). Empty with one rider, and for the member who
+  /// asked.
+  List<RideTracking> get trip {
+    if (_trip.length < 2 || !(_tracking?.isDriver ?? false)) return const [];
+    // The shown ride is the freshest copy (phone GPS, path).
+    final shown = _tracking;
+    return [
+      for (final r in _trip)
+        if (shown != null && r.requestId == shown.requestId) shown else r,
+    ];
+  }
+
+  /// 1-based number of [requestId] on the trip, or null.
+  int? riderNumber(String requestId) {
+    final i = trip.indexWhere((r) => r.requestId == requestId);
+    return i < 0 ? null : i + 1;
+  }
+
+  /// After the shown rider is dropped off: the next one still to drive
+  /// (riders on board first), or null when the trip is over.
+  RideTracking? get nextRider {
+    final open = [
+      for (final r in trip)
+        if (r.requestId != _requestId && !r.completed && !r.closed) r,
+    ];
+    return open.where((r) => r.pickedUp).firstOrNull ??
+        open.where((r) => r.started).firstOrNull ??
+        open.firstOrNull;
+  }
+
+  /// Shows rider [requestId] of the trip: their actions, route and contact.
+  void select(String requestId) {
+    if (requestId == _requestId) return;
+    final known = _trip.where((r) => r.requestId == requestId).firstOrNull;
+    if (known == null) return;
+    _requestId = requestId;
+    _tracking = known;
+    _needsPath = true;
+    _autoDropTried = false;
+    _autoDroppedOff = false;
+    _notify();
+    unawaited(_load());
+  }
+
   RideTracking? get tracking => _tracking;
   ViewStatus get status => _status;
 
@@ -205,8 +259,20 @@ class LiveTrackingProvider extends ChangeNotifier {
     final result = await _getRideTracking(
       GetRideTrackingParams(id, includePath: includePath),
     );
+    // The Ride Partner's other riders, in the same refresh.
+    final getTrip = _getRideTrip;
+    final isDriver = result.getRight().toNullable()?.isDriver ?? false;
+    final trip = getTrip != null && isDriver
+        ? (await getTrip(id)).getRight().toNullable()
+        : null;
     _inFlight = false;
     if (_disposed) return;
+    if (_requestId != id) {
+      // Another rider was picked meanwhile: show theirs instead.
+      unawaited(_load());
+      return;
+    }
+    if (trip != null) _applyTrip(trip);
     result.match(
       (failure) {
         // A failed refresh keeps the last known state on screen.
@@ -267,9 +333,22 @@ class LiveTrackingProvider extends ChangeNotifier {
     }
   }
 
+  void _applyTrip(List<RideTracking> trip) {
+    _trip = trip;
+    // One track per driver: keep sharing for every rider on the road, not
+    // only the one on screen; stop for the ones that are over.
+    for (final r in trip) {
+      if (r.started) {
+        _startSharing(r.requestId);
+      } else if (r.completed || r.closed) {
+        _stopSharing(r.requestId);
+      }
+    }
+  }
+
   void _schedule() {
     final t = _tracking;
-    final over = t != null && (t.completed || t.closed);
+    final over = t != null && (t.completed || t.closed) && nextRider == null;
     if (_paused || _disposed || over || _requestId == null) {
       _poll?.cancel();
       _poll = null;

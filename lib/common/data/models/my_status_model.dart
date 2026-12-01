@@ -28,6 +28,9 @@ abstract final class MyStatusModel {
       gender: Gender.parse(map.readString('gender')),
       licenseSkipAllowed: map.readBool('licenseSkipAllowed') ?? true,
       licenseSkipped: map.readBool('licenseSkipped') ?? false,
+      givesRides: map.readBool('givesRides'),
+      serverCanGiveRides: map.readBool('canGiveRides'),
+      licenseRequiredToDrive: map.readBool('licenseRequiredToDrive') ?? true,
     );
   }
 }

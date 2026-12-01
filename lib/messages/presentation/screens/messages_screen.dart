@@ -17,6 +17,7 @@ import '../../domain/entities/ride_group.dart';
 import '../../domain/entities/ride_request.dart';
 import '../../domain/usecases/mark_group_read.dart';
 import '../providers/messages_provider.dart';
+import '../widgets/far_pickup_check.dart';
 import '../widgets/group_chat_widgets.dart';
 import '../widgets/messages_common.dart';
 import '../widgets/messages_list_widgets.dart';
@@ -253,6 +254,12 @@ class _MessagesView extends StatelessWidget {
 
   Future<void> _offer(BuildContext context, RideRequest r) async {
     final provider = context.read<MessagesProvider>();
+    final go = await confirmFarPickup(
+      context,
+      requestId: r.id,
+      riderName: r.parent?.firstName ?? 'This member',
+    );
+    if (!go || !context.mounted) return;
     final (outcome, error) = await provider.offer(r);
     if (!context.mounted) return;
     if (outcome == null) {

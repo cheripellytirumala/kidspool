@@ -14,6 +14,10 @@ abstract final class RideTrackingApiConstants {
   /// firstName, lastName, initials, phone}, openSos, rating, path[[lat, lng]]}`.
   static const String getRideTracking = 'get_ride_tracking';
 
+  /// `get_my_trip(requestId)` → `[get_ride_tracking …]`: every rider on the
+  /// Ride Partner's trip, in pick-up order, in one call.
+  static const String getMyTrip = 'get_my_trip';
+
   /// Ride Partner: `start_ride(requestId, latitude?, longitude?)` — allowed
   /// any time while confirmed (the 30-min window is off for now).
   static const String startRide = 'start_ride';
@@ -21,6 +25,11 @@ abstract final class RideTrackingApiConstants {
   /// Ride Partner: `update_ride_location(requestId, latitude, longitude,
   /// heading?, speed?, accuracy?)` → `{distanceMiles}`.
   static const String updateRideLocation = 'update_ride_location';
+
+  /// `update_driver_location(latitude, longitude, heading?, speed?,
+  /// accuracy?)` → `{status, rides}`: one position per tick for all of the
+  /// driver's rides in progress (one track per driver).
+  static const String updateDriverLocation = 'update_driver_location';
 
   /// Ride Partner: `mark_picked_up(requestId, latitude?, longitude?, pin?)`
   /// → `{status: picked_up}` or `{status: wrong_pin, attemptsLeft}`.

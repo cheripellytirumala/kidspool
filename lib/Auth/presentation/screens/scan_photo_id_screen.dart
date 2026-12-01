@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../common/core/di/injection_container.dart';
 import '../../../common/core/router/app_routes.dart';
+import '../../../common/core/router/onboarding_route.dart';
 import '../../../common/domain/repositories/account_repository.dart';
 import '../../../profile/presentation/widgets/profile_sheets.dart';
 import '../../../common/presentation/theme/app_colors.dart';
@@ -140,7 +141,7 @@ class _ScanBodyState extends State<_ScanBody> {
     }
     Navigator.pushNamedAndRemoveUntil(
       context,
-      _kidsCount > 0 ? AppRoutes.home : AppRoutes.addChild,
+      OnboardingRoute.membersOrHome(_kidsCount),
       (route) => false,
     );
   }

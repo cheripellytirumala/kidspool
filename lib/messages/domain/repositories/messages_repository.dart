@@ -44,6 +44,15 @@ abstract interface class MessagesRepository {
 
   Future<Either<Failure, OfferOutcome>> offerRide(String requestId);
 
+  /// Miles from the driver's position to a rider's pick-up (a request, or a
+  /// ride card in a group), for "Still want to accept?".
+  Future<Either<Failure, double?>> pickupDistanceFromMe({
+    String? requestId,
+    String? askId,
+    required double latitude,
+    required double longitude,
+  });
+
   Future<Either<Failure, Unit>> withdrawOffer(String offerId);
 
   Future<Either<Failure, Unit>> driverCancelRide(String requestId);

@@ -80,6 +80,13 @@ class KidsRepositoryImpl implements KidsRepository {
   });
 
   @override
+  Future<Either<Failure, Unit>> clearPlace(String placeId) =>
+      ErrorHandler.guard(tag: 'Kids.clearPlace', () async {
+        await _remote.clearPlace(placeId);
+        return unit;
+      });
+
+  @override
   Future<Either<Failure, Unit>> setActivities(List<KidActivity> activities) =>
       ErrorHandler.guard(tag: 'Kids.setActivities', () async {
         await _remote.setActivities(activities);
@@ -105,6 +112,7 @@ class KidsRepositoryImpl implements KidsRepository {
     final photoPath = json.readString('photoPath');
     return Child(
       id: json.readString('id') ?? '',
+      isSelf: json.readBool('isSelf') ?? false,
       firstName: json.readString('firstName') ?? '',
       lastName: json.readString('lastName') ?? '',
       dateOfBirth: DateTime.tryParse(json.readString('dateOfBirth') ?? ''),

@@ -14,6 +14,7 @@ import '../../domain/usecases/cancel_active_ride.dart';
 import '../../domain/usecases/complete_ride.dart';
 import '../../domain/usecases/get_ride_alerts.dart';
 import '../../domain/usecases/get_ride_tracking.dart';
+import '../../domain/usecases/get_ride_trip.dart';
 import '../../domain/usecases/mark_picked_up.dart';
 import '../../domain/usecases/start_ride.dart';
 import '../../domain/usecases/start_sharing_ride_location.dart';
@@ -54,6 +55,7 @@ void registerRideTrackingDependencies(GetIt sl) {
     )
     // Use cases
     ..registerLazySingleton<GetRideTracking>(() => GetRideTracking(sl()))
+    ..registerLazySingleton<GetRideTrip>(() => GetRideTrip(sl()))
     ..registerLazySingleton<StartRide>(() => StartRide(sl()))
     ..registerLazySingleton<MarkPickedUp>(() => MarkPickedUp(sl()))
     ..registerLazySingleton<CancelActiveRide>(() => CancelActiveRide(sl()))
@@ -78,6 +80,7 @@ void registerRideTrackingDependencies(GetIt sl) {
         stopSharing: sl(),
         driverPosition: () => sl<RideLocationSharing>().lastPosition,
         cancelActiveRide: sl(),
+        getRideTrip: sl(),
       ),
     )
     ..registerFactory<RideCompletedProvider>(

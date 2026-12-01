@@ -46,7 +46,7 @@ class KidSelectChip extends StatelessWidget {
                 KidAvatar(child: child, size: 36),
                 Expanded(
                   child: Text(
-                    child.firstName,
+                    child.displayName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: KidsTextStyles.labelL,

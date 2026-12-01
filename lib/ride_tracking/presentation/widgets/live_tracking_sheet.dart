@@ -132,7 +132,11 @@ class LiveTrackingSheet extends StatelessWidget {
             ),
           ],
           if (onCancel != null)
-            CancelRideLink(onPressed: onCancel!, busy: cancelling),
+            CancelRideLink(
+              onPressed: onCancel!,
+              busy: cancelling,
+              endsEarly: tracking.endsEarly,
+            ),
         ],
       ),
     );

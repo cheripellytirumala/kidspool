@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../common/core/di/injection_container.dart';
+import '../../../common/core/network/auth_token_provider.dart';
 import '../../../common/core/router/app_routes.dart';
+import '../../../common/core/services/add_members_skip_store.dart';
 import '../../../common/presentation/state/view_state.dart';
 import '../../../common/presentation/theme/app_colors.dart';
 import '../../../common/presentation/widgets/app_button.dart';
@@ -115,6 +118,26 @@ class _AddChildViewState extends State<_AddChildView> {
     }
   }
 
+  /// Sign-up only, before anyone else is added: the user is a member
+  /// already ("You"), so adding others can wait.
+  bool _canSkip(KidsProvider kids) =>
+      !_returnOnSave && kids.children.every((c) => c.isSelf);
+
+  /// "Skip for now": remembered for this account, then Home.
+  Future<void> _skip() async {
+    FocusScope.of(context).unfocus();
+    if (sl.isRegistered<SharedPreferences>()) {
+      await AddMembersSkipStore.markSkipped(
+        sl<SharedPreferences>(),
+        sl<AuthTokenProvider>().session?.userId,
+      );
+    }
+    if (!mounted) return;
+    Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(AppRoutes.home, (route) => false);
+  }
+
   /// Saves the open form, opens a blank one and puts the cursor in its
   /// First name (which scrolls the new form into view).
   Future<void> _addAnother(AddChildFormProvider form) async {
@@ -196,12 +219,28 @@ class _AddChildViewState extends State<_AddChildView> {
           onTap: () => FocusScope.of(context).unfocus(),
           child: KidsScaffold(
             title: 'Add a member',
-            subtitle: 'Add each member who needs rides.',
+            subtitle: _canSkip(kids)
+                ? 'You can already ask for rides for yourself. Add anyone '
+                      'else who needs rides, or skip for now.'
+                : 'Add each member who needs rides.',
             gap: 12,
             onBack: _backToAboutYou,
-            bottom: AppButton(
-              label: 'Continue',
-              onPressed: form.canContinue ? _goNext : null,
+            bottom: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                AppButton(
+                  label: 'Continue',
+                  onPressed: form.canContinue ? _goNext : null,
+                ),
+                if (_canSkip(kids))
+                  AppButton(
+                    label: 'Skip for now',
+                    variant: AppButtonVariant.outline,
+                    onPressed: _skip,
+                  ),
+              ],
             ),
             children: [
               ...cards,

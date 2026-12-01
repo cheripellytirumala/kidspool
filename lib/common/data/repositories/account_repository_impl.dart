@@ -47,6 +47,17 @@ class AccountRepositoryImpl implements AccountRepository {
       });
 
   @override
+  Future<Either<Failure, bool>> setGivesRides({required bool givesRides}) =>
+      ErrorHandler.guard(
+        tag: 'Account.setGivesRides',
+        () => _api.rpc<bool>(
+          ApiConstants.setGivesRides,
+          params: {'givesRides': givesRides},
+          parser: (json) => json is Map && json['canGiveRides'] == true,
+        ),
+      );
+
+  @override
   Future<void> signOut() async {
     try {
       await _beforeSignOut?.call();
