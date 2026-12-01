@@ -55,6 +55,7 @@ dependencies:
   firebase_messaging: ^17.0.1
   url_launcher: ^6.3.3
   package_info_plus: ^10.2.2
+  lottie: ^3.8.2
 
 dev_dependencies:
   flutter_test:
@@ -84,6 +85,7 @@ flutter:
   assets:
     - assets/icons/
     - assets/images/
+    - assets/animations/
 
   fonts:
     - family: HankenGrotesk
@@ -135,14 +137,15 @@ flutter_launcher_icons:
   min_sdk_android: 21
 
 # Native launch screen — regenerate with `dart run flutter_native_splash:create`.
-# Matches the Flutter splash: dark background, lime mark centered.
+# Matches the start of the Flutter splash animation (assets/images/splash.gif):
+# its lime background (#BEF32D) with the route mark centered.
 flutter_native_splash:
-  color: "#0F0F0F"
+  color: "#BEF32D"
   image: assets/brand/splash_logo.png
   android_gravity: center
   ios_content_mode: center
   fullscreen: false
   android_12:
-    color: "#0F0F0F"
+    color: "#BEF32D"
     image: assets/brand/splash_android12.png
-    icon_background_color: "#C7FF2E"
+    icon_background_color: "#BEF32D"

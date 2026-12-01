@@ -450,6 +450,10 @@ class _FakeKidsRepository implements KidsRepository {
   ) async => const Right(unit);
 
   @override
+  Future<Either<Failure, Unit>> clearPlace(String placeId) async =>
+      const Right(unit);
+
+  @override
   Future<Either<Failure, List<KidActivity>>> getActivities() async =>
       const Right([]);
 

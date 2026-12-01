@@ -82,8 +82,9 @@ class HomeProvider extends ChangeNotifier {
   /// Needs rides (H1e) or both (H3e), as chosen on About you.
   HomeRole get role => _role;
 
-  /// An approved Ride Partner: gives rides and the review team approved
-  /// their driving licence. Only they get the "Available" switch.
+  /// A Ride Partner: gives rides and may drive — an approved driving
+  /// licence, or none needed (`app_settings.license_required_to_drive` = 0).
+  /// Only they get the "Available" switch.
   bool get isDriver => _role == HomeRole.both && _licenseApproved;
 
   void setRole(HomeRole role) {
@@ -135,10 +136,18 @@ class HomeProvider extends ChangeNotifier {
       _repository.hasUnseenNotifications(),
       _getFamiliesNearMe(const GetFamiliesNearMeParams()),
     ).wait;
-    results.$1.match((_) {}, (me) {
+    final me = results.$1.getRight().toNullable();
+    if (me != null) {
       _firstName = me.firstName;
-      _licenseApproved = me.isLicenseVerified;
-    });
+      _licenseApproved = me.canGiveRides;
+      // The server learns this device's ride mode ("give rides" or not):
+      // it decides who gets ride requests.
+      final gives = _role == HomeRole.both;
+      if (me.givesRides != null && me.givesRides != gives) {
+        final synced = await _account.setGivesRides(givesRides: gives);
+        _licenseApproved = synced.getOrElse((_) => _licenseApproved);
+      }
+    }
     _drives = results.$3.getOrElse((_) => const []);
     if (results.$3.isRight()) _onDrivesLoaded?.call(_drives);
     _hasUnseenNotifications = results.$4.getOrElse((_) => false);
@@ -224,11 +233,32 @@ class HomeProvider extends ChangeNotifier {
     return ride.isDrive ? 'Confirmed' : 'Partner confirmed';
   }
 
-  /// "Jen drives Emma" / "You drive Mia"
+  /// The drives on the same trip as [featuredRide] (pick-ups within an
+  /// hour of it), itself included; empty when it isn't a drive.
+  List<UpcomingRide> get featuredTrip {
+    final ride = featuredRide;
+    if (ride == null || !ride.isDrive) return const [];
+    return [
+      for (final d in _drives)
+        if (d.pickupAt.difference(ride.pickupAt).inMinutes.abs() <= 60) d,
+    ];
+  }
+
+  /// "Jen drives Emma" / "You drive Mia" / "You drive Emma & Noah" /
+  /// "You drive 3 riders" (several riders on one trip).
   String get featuredHeadline {
     final ride = featuredRide;
     if (ride == null) return '';
-    if (ride.isDrive) return 'You drive ${ride.kidsLabel}';
+    if (ride.isDrive) {
+      final names = <String>{
+        for (final d in featuredTrip)
+          for (final n in d.kidNames)
+            if (n.trim().isNotEmpty) n.trim(),
+      }.toList();
+      if (names.length > 2) return 'You drive ${names.length} riders';
+      if (names.length == 2) return 'You drive ${names.join(' & ')}';
+      return 'You drive ${ride.kidsLabel}';
+    }
     final driver = _activity?.driverFirstName ?? 'Your Ride Partner';
     return '$driver drives ${ride.kidsLabel}';
   }

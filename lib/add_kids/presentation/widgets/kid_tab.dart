@@ -47,7 +47,7 @@ class KidTab extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        child.firstName,
+                        child.displayName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: KidsTextStyles.labelL.copyWith(

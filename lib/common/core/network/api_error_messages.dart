@@ -36,9 +36,16 @@ abstract final class ApiErrorMessages {
     'address_limit_reached': 'You can save up to 10 addresses.',
     'address_required': 'Add your home address first.',
     'address_not_found': 'That address no longer exists.',
+    'last_address':
+        'Add another address first: you need at least one home address.',
     // Kids
     'kid_limit_reached': 'You can add up to 10 members.',
     'kid_not_found': 'That member no longer exists.',
+    'kid_has_active_ride':
+        'This member is on an upcoming ride. Cancel that ride first, then '
+        'remove them.',
+    'cannot_remove_self': 'You can’t remove yourself. Edit your details in '
+        'Profile.',
     'save_failed': 'We couldn’t save. Please try again.',
     'delete_failed': 'We couldn’t remove the member. Please try again.',
     'nothing_to_update': 'Nothing has changed.',
@@ -48,6 +55,7 @@ abstract final class ApiErrorMessages {
     'school_unavailable': 'Rides to this place aren’t available yet.',
     'pickup_too_soon': 'That pick-up time has already passed.',
     'duplicate_request': 'You already asked for a ride around that time.',
+    'driver_busy': 'Your car is full for that time (up to 4 riders).',
     'cannot_message':
         'This member didn’t get your ride request, so you can’t message them '
         'yet.',

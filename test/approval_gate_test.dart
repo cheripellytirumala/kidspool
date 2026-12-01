@@ -37,6 +37,11 @@ class _FakeAccount implements AccountRepository {
   }) async => const Right(unit);
 
   @override
+  Future<Either<Failure, bool>> setGivesRides({
+    required bool givesRides,
+  }) async => const Right(false);
+
+  @override
   Future<void> signOut() async {}
 }
 

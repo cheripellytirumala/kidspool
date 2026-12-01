@@ -28,7 +28,11 @@ class RideStartView extends StatelessWidget {
     required this.onMessage,
     required this.onCall,
     required this.onBack,
+    this.trip,
   });
+
+  /// Every rider on the trip (several riders): pick one to start.
+  final Widget? trip;
 
   final RideTracking tracking;
   final bool busy;
@@ -64,6 +68,10 @@ class RideStartView extends StatelessWidget {
                       const SizedBox(height: 16),
                       _Headline(tracking: t),
                       const SizedBox(height: 12),
+                      if (trip case final strip?) ...[
+                        strip,
+                        const SizedBox(height: 12),
+                      ],
                       _MapCard(tracking: t),
                       const SizedBox(height: 12),
                       _KidsCard(tracking: t, parentName: parentName),

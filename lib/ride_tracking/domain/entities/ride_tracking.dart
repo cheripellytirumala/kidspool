@@ -266,8 +266,13 @@ class RideTracking extends Equatable {
   /// The server closes the ride by itself at this time (3 h after start).
   final DateTime? autoEndAt;
 
-  /// Started but the kids aren't in the car yet: either side may cancel.
-  bool get canCancelBeforePickup => started && !pickedUp;
+  /// On the way: either side may cancel it before pick-up, or end it early
+  /// once the rider is in the car.
+  bool get canCancelBeforePickup => started;
+
+  /// Stopping it now ends a ride already under way ("End ride"), rather
+  /// than cancelling it before pick-up.
+  bool get endsEarly => started && pickedUp;
 
   /// Still in progress past [overdueAt].
   bool overdue({DateTime? now}) {
@@ -314,19 +319,24 @@ class RideTracking extends Equatable {
     return from.metersTo(to) <= RideTrackingApiConstants.schoolZoneMeters * 5;
   }
 
-  /// Minutes until the car reaches [nextStop]: from the remaining distance
-  /// at town speed, else from the planned times.
+  /// Minutes until the car reaches [nextStop], from the distance still to
+  /// drive at town speed — so it only changes when the car moves. Without a
+  /// live position: the planned trip after pick-up (a fixed figure), else
+  /// unknown. Never a clock countdown, which went down while the car stood
+  /// still.
   int? minutesToGo({DateTime? now}) {
+    // ~20 mph average with a 1.3 road-vs-straight-line factor.
+    const metersPerMinute = 20 * RideFormat.metersPerMile / 60;
     final meters = metersToGo;
     if (meters != null) {
-      // ~20 mph average with a 1.3 road-vs-straight-line factor.
-      const metersPerMinute = 20 * RideFormat.metersPerMile / 60;
       return (meters * 1.3 / metersPerMinute).ceil().clamp(1, 600);
     }
-    final target = pickedUp ? estimatedDropoffAt : pickupAt;
-    if (target == null) return null;
-    final diff = target.difference(now ?? DateTime.now()).inMinutes;
-    return diff < 1 ? 1 : diff;
+    final planned = plannedTripMiles;
+    if (pickedUp && planned != null && planned > 0) {
+      final m = planned * RideFormat.metersPerMile;
+      return (m / metersPerMinute).ceil().clamp(1, 600);
+    }
+    return null;
   }
 
   /// Trip time once dropped off.

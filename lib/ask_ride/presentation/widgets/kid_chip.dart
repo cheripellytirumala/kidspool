@@ -22,7 +22,7 @@ class KidChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: kid.name,
+      label: kid.label,
       excludeSemantics: true,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
@@ -43,7 +43,7 @@ class KidChip extends StatelessWidget {
                   ClipOval(child: _KidPhoto(kid: kid)),
                   const SizedBox(width: 8),
                   Text(
-                    kid.name,
+                    kid.label,
                     style: AskRideTextStyles.labelL.copyWith(
                       color: selected
                           ? AppColors.textOnDark

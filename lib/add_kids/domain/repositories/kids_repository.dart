@@ -30,6 +30,9 @@ abstract interface class KidsRepository {
     required String schoolId,
   });
 
+  /// Removes main place [placeId] from every member who has it.
+  Future<Either<Failure, Unit>> clearPlace(String placeId);
+
   /// Saves the parent's activities on the server (best effort).
   Future<Either<Failure, Unit>> setActivities(List<KidActivity> activities);
 

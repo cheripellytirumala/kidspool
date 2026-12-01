@@ -55,6 +55,9 @@ class RideAlertPayload extends Equatable {
     RideAlertKind.accepted => 'ride_confirmed',
     RideAlertKind.started => 'ride_started',
     RideAlertKind.arrived => 'ride_arrived',
+    RideAlertKind.request => 'ride_request',
+    RideAlertKind.driveBooked => 'drive_booked',
+    RideAlertKind.driveCancelled => 'drive_cancelled',
   };
 
   /// JSON payload for a local notification.
@@ -66,6 +69,9 @@ class RideAlertPayload extends Equatable {
     RideAlertKind.accepted => AppRoutes.rideRequestDetail,
     RideAlertKind.started => AppRoutes.liveTracking,
     RideAlertKind.arrived => AppRoutes.rideCompleted,
+    RideAlertKind.request ||
+    RideAlertKind.driveCancelled => AppRoutes.rideRequestDetail,
+    RideAlertKind.driveBooked => AppRoutes.liveTracking,
   };
 
   Object get arguments => switch (kind) {
@@ -73,6 +79,9 @@ class RideAlertPayload extends Equatable {
       requestId: requestId,
       isMine: true,
     ),
+    // Someone else's request, seen as the Ride Partner.
+    RideAlertKind.request ||
+    RideAlertKind.driveCancelled => RideRequestArgs(requestId: requestId),
     _ => RideArgs(requestId),
   };
 

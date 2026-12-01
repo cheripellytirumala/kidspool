@@ -36,6 +36,9 @@ abstract final class RideAlertModel {
               RideAlertKind.accepted => 'Your ride is booked ✅',
               RideAlertKind.started => 'Ride started 🚗',
               RideAlertKind.arrived => 'Arrived ✅',
+              RideAlertKind.request => 'New ride request',
+              RideAlertKind.driveBooked => 'Your offer was accepted 🎉',
+              RideAlertKind.driveCancelled => 'Ride cancelled',
             }
           : title,
       body: body == null || body.isEmpty ? null : body,

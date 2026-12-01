@@ -42,6 +42,15 @@ abstract interface class MessagesRemoteDataSource {
 
   Future<OfferOutcome> offerRide(String requestId);
 
+  /// Miles from ([latitude], [longitude]) to the pick-up of [requestId] or
+  /// of ride card [askId]; null when unknown.
+  Future<double?> pickupDistanceFromMe({
+    String? requestId,
+    String? askId,
+    required double latitude,
+    required double longitude,
+  });
+
   Future<void> withdrawOffer(String offerId);
 
   Future<void> driverCancelRide(String requestId);
@@ -256,6 +265,24 @@ class MessagesRemoteDataSourceImpl implements MessagesRemoteDataSource {
   );
 
   @override
+  Future<double?> pickupDistanceFromMe({
+    String? requestId,
+    String? askId,
+    required double latitude,
+    required double longitude,
+  }) => _call(
+    MessagesApiConstants.pickupDistanceFromMe,
+    {
+      'requestId': ?requestId,
+      'askId': ?askId,
+      'latitude': latitude,
+      'longitude': longitude,
+    },
+    'We couldn’t check the distance.',
+    (json) => json is Map ? (json['miles'] as num?)?.toDouble() : null,
+  );
+
+  @override
   Future<void> withdrawOffer(String offerId) => _call(
     MessagesApiConstants.withdrawOffer,
     {'offerId': offerId, 'scope': MessagesApiConstants.scopeThis},
@@ -421,7 +448,7 @@ class MessagesRemoteDataSourceImpl implements MessagesRemoteDataSource {
     'already_taken': 'This ride is already booked with another driver.',
     'request_not_open': 'This ride isn’t open any more.',
     'not_eligible': 'You live too far from this pick-up to drive it.',
-    'driver_busy': 'You’re already driving another ride around then.',
+    'driver_busy': 'Your car is full for that time (up to 4 riders).',
     'duplicate_request':
         'This member already has a ride request around that time.',
     'pickup_too_soon': 'This ride starts too soon to be offered now.',

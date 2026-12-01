@@ -48,14 +48,16 @@ void main() {
     expect(d.genderLabel, 'Female');
   });
 
-  test('cancel is offered only after start and before pick-up (QA #3)', () {
-    expect(RideTrackingModel.fromJson(_ride()).canCancelBeforePickup, isTrue);
-    expect(
-      RideTrackingModel.fromJson(
-        _ride(extra: {'pickedUpAt': '2026-11-20T08:02:00Z'}),
-      ).canCancelBeforePickup,
-      isFalse,
+  test('cancel before pick-up, "End ride" after; not before start', () {
+    final before = RideTrackingModel.fromJson(_ride());
+    expect(before.canCancelBeforePickup, isTrue);
+    expect(before.endsEarly, isFalse);
+    // While riding: either side can still stop it (End ride early).
+    final riding = RideTrackingModel.fromJson(
+      _ride(extra: {'pickedUpAt': '2026-11-20T08:02:00Z'}),
     );
+    expect(riding.canCancelBeforePickup, isTrue);
+    expect(riding.endsEarly, isTrue);
     expect(
       RideTrackingModel.fromJson(
         _ride(status: 'confirmed'),
@@ -99,5 +101,31 @@ void main() {
     expect(d, closeTo(20, 2));
     expect(p.latitude, closeTo(11.0, 1e-6));
     expect(p.longitude, closeTo(76.905, 1e-6));
+  });
+
+  test('"Arriving in" only changes when the car moves, not with the clock', () {
+    final t0 = DateTime.utc(2026, 11, 20, 8, 5);
+    final t1 = DateTime.utc(2026, 11, 20, 8, 25);
+    // With a live position: from the distance, same at any time.
+    final live = RideTrackingModel.fromJson(
+      _ride(
+        extra: {
+          'pickedUpAt': '2026-11-20T08:02:00Z',
+          'currentLocation': {'latitude': 11.01, 'longitude': 76.95},
+        },
+      ),
+    );
+    expect(live.minutesToGo(now: t0), live.minutesToGo(now: t1));
+    // No position yet, before pick-up: unknown, not a countdown.
+    final noFix = RideTrackingModel.fromJson(_ride());
+    expect(noFix.minutesToGo(now: t0), isNull);
+    // No position after pick-up: the planned trip, a fixed figure.
+    final planned = RideTrackingModel.fromJson(
+      _ride(
+        extra: {'pickedUpAt': '2026-11-20T08:02:00Z', 'plannedTripMiles': 3},
+      ),
+    );
+    expect(planned.minutesToGo(now: t0), isNotNull);
+    expect(planned.minutesToGo(now: t0), planned.minutesToGo(now: t1));
   });
 }

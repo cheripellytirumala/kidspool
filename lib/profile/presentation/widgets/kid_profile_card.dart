@@ -20,15 +20,18 @@ class KidProfileCard extends StatelessWidget {
     required this.expanded,
     required this.onToggle,
     required this.onEdit,
+    this.onRemove,
   });
+
+  /// Removes the member (not shown for "You").
+  final VoidCallback? onRemove;
 
   final Child kid;
   final bool expanded;
   final VoidCallback onToggle;
   final VoidCallback onEdit;
 
-  String get _name =>
-      [kid.firstName, kid.lastName].where((p) => p.trim().isNotEmpty).join(' ');
+  String get _name => kid.fullName;
 
   @override
   Widget build(BuildContext context) {
@@ -166,7 +169,16 @@ class KidProfileCard extends StatelessWidget {
           ],
           const SizedBox(height: 8),
           // Schools & activities have their own Profile section.
-          _InlineAction(label: 'Edit', onTap: onEdit),
+          // "You" comes from your profile: no Edit / Remove here.
+          if (!kid.isSelf)
+            Row(
+              children: [
+                _InlineAction(label: 'Edit', onTap: onEdit),
+                const Spacer(),
+                if (onRemove case final remove?)
+                  _InlineAction(label: 'Remove', onTap: remove, danger: true),
+              ],
+            ),
         ],
       ),
     );
@@ -229,10 +241,17 @@ class _PlaceRow extends StatelessWidget {
 }
 
 class _InlineAction extends StatelessWidget {
-  const _InlineAction({required this.label, required this.onTap});
+  const _InlineAction({
+    required this.label,
+    required this.onTap,
+    this.danger = false,
+  });
 
   final String label;
   final VoidCallback onTap;
+
+  /// Red text (Remove).
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
@@ -255,7 +274,11 @@ class _InlineAction extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: ProfileStyles.placeTitle,
+                    style: danger
+                        ? ProfileStyles.placeTitle.copyWith(
+                            color: AppColors.danger,
+                          )
+                        : ProfileStyles.placeTitle,
                   ),
                 ),
               ],

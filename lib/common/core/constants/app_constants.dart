@@ -15,12 +15,9 @@ abstract final class AppConstants {
   static const String cacheKeyRideRole = 'ride_role';
 
   /// Opened in-app from "I agree to the Terms and Privacy Policy".
-  static const String termsUrl =
-      'https://ridehuddleai.com/terms/';
-  static const String privacyUrl =
-      'https://ridehuddleai.com/privacy/';
+  static const String termsUrl = 'https://ridehuddleai.com/terms/';
+  static const String privacyUrl = 'https://ridehuddleai.com/privacy/';
 
   /// Profile › Help & support: RideHuddleAI website (FAQ, safety, contact).
-  static const String supportUrl =
-      'https://ridehuddleai.com/';
+  static const String supportUrl = 'https://ridehuddleai.com/';
 }

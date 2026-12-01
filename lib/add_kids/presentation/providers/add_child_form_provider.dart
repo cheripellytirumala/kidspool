@@ -128,11 +128,15 @@ class AddChildFormProvider extends ChangeNotifier {
   bool get canContinue => !_isOpen && _kids.hasChildren;
 
   /// Sets the initial state from the route arguments: edit [childId], add a
-  /// new child, or — on a first visit — edit the first kid (or start a new
-  /// one when there are none yet).
+  /// new child, or — on a first visit — edit the first member you added (or
+  /// start a new one when there are none yet). "You" is never edited here.
   void start({String? childId, bool newChild = false}) {
-    final first = _kids.children.firstOrNull;
-    if (childId != null && _kids.childById(childId) != null) {
+    final first = _kids.children.where((c) => !c.isSelf).firstOrNull;
+    final self = childId != null && (_kids.childById(childId)?.isSelf ?? false);
+    if (self) {
+      _isOpen = false;
+      _editingId = null;
+    } else if (childId != null && _kids.childById(childId) != null) {
       edit(childId);
     } else if (newChild || first == null) {
       openNew();

@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../../common/core/di/injection_container.dart';
 import '../../../common/core/error/exceptions.dart';
-import '../../../common/core/router/app_routes.dart';
+import '../../../common/core/router/onboarding_route.dart';
 import '../../../common/core/services/photo_picker.dart';
 import '../../../common/domain/repositories/account_repository.dart';
 import '../../../common/presentation/theme/app_assets.dart';
@@ -377,10 +377,9 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
     // license steps.
     final status = await sl<AccountRepository>().getMyStatus();
     if (!mounted) return;
-    final hasKids = (status.toNullable()?.kidsCount ?? 0) > 0;
     Navigator.pushNamedAndRemoveUntil(
       context,
-      hasKids ? AppRoutes.home : AppRoutes.addChild,
+      OnboardingRoute.membersOrHome(status.toNullable()?.kidsCount ?? 0),
       (route) => false,
     );
   }

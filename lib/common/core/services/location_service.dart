@@ -33,6 +33,39 @@ class LocationService {
   // Created on first use: the platform geocoder isn't available in tests.
   late final Geocoding _geocoding = _override ?? Geocoding();
 
+  /// Where the phone is now (the last known fix when it's fresh enough to
+  /// use), without asking for an address. Null when location is off, not
+  /// allowed, or unavailable — callers just skip what needed it.
+  Future<({double latitude, double longitude})?> currentPoint() async {
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        return null;
+      }
+      final last = await Geolocator.getLastKnownPosition();
+      final fresh =
+          last != null &&
+          DateTime.now().difference(last.timestamp) <
+              const Duration(minutes: 2);
+      final position = fresh
+          ? last
+          : await Geolocator.getCurrentPosition(
+              locationSettings: const LocationSettings(
+                accuracy: LocationAccuracy.high,
+                timeLimit: Duration(seconds: 6),
+              ),
+            );
+      return (latitude: position.latitude, longitude: position.longitude);
+    } on Exception catch (_) {
+      return null;
+    }
+  }
+
   /// Current GPS position, reverse-geocoded into an address.
   Future<ResolvedAddress> currentAddress() async {
     final LocationPermission permission;

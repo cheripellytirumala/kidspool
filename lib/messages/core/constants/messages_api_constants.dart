@@ -33,6 +33,14 @@ abstract final class MessagesApiConstants {
   /// parent always accepts or declines.
   static const String offerRide = 'offer_ride';
 
+  /// `pickup_distance_from_me(requestId | askId, latitude, longitude)` →
+  /// `{miles}` from the driver's position to a rider's pick-up.
+  static const String pickupDistanceFromMe = 'pickup_distance_from_me';
+
+  /// Farther than this from the driver, accepting asks "Still want to
+  /// accept?" (the pick-up isn't on the way).
+  static const double farPickupMiles = 3;
+
   /// `withdraw_offer(offerId, scope)`.
   static const String withdrawOffer = 'withdraw_offer';
 

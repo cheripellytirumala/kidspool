@@ -15,6 +15,7 @@ import '../../core/utils/messages_format.dart';
 import '../../domain/usecases/leave_ride_group.dart';
 import '../providers/group_chat_provider.dart';
 import '../providers/group_info_provider.dart';
+import '../widgets/far_pickup_check.dart';
 import '../widgets/group_info_widgets.dart';
 import '../widgets/chat_widgets.dart';
 import '../../domain/entities/ride_ask.dart';
@@ -165,6 +166,12 @@ class _GroupChatViewState extends State<_GroupChatView>
     RideAsk ask,
     String? parentName,
   ) async {
+    final go = await confirmFarPickup(
+      context,
+      askId: ask.id,
+      riderName: parentName ?? 'This member',
+    );
+    if (!go || !mounted) return;
     final (:error, :taken) = await provider.help(ask);
     if (!mounted) return;
     if (taken) {

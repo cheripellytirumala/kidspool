@@ -10,7 +10,8 @@ import '../../core/router/app_routes.dart';
 ///
 /// With [popToRoot] (ride request, live ride, ride summary), Back skips
 /// every page in between and lands on the tab underneath (the dashboard),
-/// however many ride pages were opened on top of each other.
+/// however many ride pages were opened on top of each other — or back on
+/// Notifications when that's where the ride was opened from.
 class BackToHomeScope extends StatelessWidget {
   const BackToHomeScope({
     super.key,
@@ -32,7 +33,9 @@ class BackToHomeScope extends StatelessWidget {
         if (ModalRoute.of(context)?.isFirst ?? true) {
           navigator.pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
         } else {
-          navigator.popUntil((r) => r.isFirst);
+          navigator.popUntil(
+            (r) => r.isFirst || r.settings.name == AppRoutes.notifications,
+          );
         }
       },
       child: child,

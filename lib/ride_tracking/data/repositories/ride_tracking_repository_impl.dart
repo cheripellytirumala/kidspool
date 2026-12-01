@@ -28,6 +28,10 @@ class RideTrackingRepositoryImpl implements RideTrackingRepository {
     tag: _tag,
   );
 
+  @override
+  Future<Either<Failure, List<RideTracking>>> getTrip(String requestId) =>
+      ErrorHandler.guard(() => _remote.getTrip(requestId), tag: _tag);
+
   // Ride actions send where the phone is when it knows (optional on the
   // backend), so the parent's map and the drop-off check stay accurate.
 

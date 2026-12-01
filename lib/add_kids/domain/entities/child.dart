@@ -1,8 +1,10 @@
-/// A child of the signed-in parent (`kids` table, via `get_my_kids`).
+/// A member the signed-in user asks rides for (`kids` table, via
+/// `get_my_kids`): someone they added, or themselves ([isSelf]).
 class Child {
   const Child({
     required this.id,
     required this.firstName,
+    this.isSelf = false,
     this.lastName = '',
     this.dateOfBirth,
     this.age,
@@ -18,6 +20,10 @@ class Child {
   });
 
   final String id;
+
+  /// The account holder ("You"): made from the profile at sign-up, kept in
+  /// sync with it, and can't be removed. Edit it in Profile.
+  final bool isSelf;
   final String firstName;
   final String lastName;
   final DateTime? dateOfBirth;
@@ -42,6 +48,18 @@ class Child {
   /// A harness car seat (toddlers), instead of a booster.
   final bool needsCarSeat;
   final bool hasSchoolIdCard;
+
+  /// "You" for the account holder, else the first name.
+  String get displayName => isSelf ? 'You' : firstName;
+
+  /// "Sai Kumar (You)" / "Emma Ray".
+  String get fullName {
+    final name = [
+      firstName,
+      lastName,
+    ].where((p) => p.trim().isNotEmpty).join(' ');
+    return isSelf ? '$name (You)' : name;
+  }
 
   String get initials {
     final letters = [firstName, lastName]

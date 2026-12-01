@@ -8,6 +8,7 @@ import '../../../common/presentation/theme/app_colors.dart';
 import '../../../common/presentation/theme/app_text_styles.dart';
 import '../../../common/presentation/widgets/app_button.dart';
 import '../../../common/presentation/widgets/app_loader.dart';
+import '../../../home/presentation/screens/families_near_you_screen.dart';
 import '../providers/ride_groups_provider.dart';
 import '../widgets/group_chat_widgets.dart';
 import '../widgets/messages_common.dart';
@@ -43,7 +44,11 @@ class _RideGroupsView extends StatelessWidget {
   Future<void> _startGroup(BuildContext context) async {
     final provider = context.read<RideGroupsProvider>();
     // Pick families there; "Start a group" appears once some are selected.
-    await Navigator.pushNamed(context, AppRoutes.familiesNearYou);
+    await Navigator.pushNamed(
+      context,
+      AppRoutes.familiesNearYou,
+      arguments: FamiliesNearYouScreen.groupArgument,
+    );
     await provider.load();
   }
 

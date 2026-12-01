@@ -579,11 +579,46 @@ void main() {
       },
     );
 
-    test('select mode before load checks every family once loaded', () async {
+    test(
+      'after asking for a ride nothing is ticked; a tap picks one family',
+      () async {
+        final p = provider(
+          () async =>
+              Right(FamiliesNearMe(families: families, hasSchool: true)),
+        )..startInSelectMode();
+        await p.load();
+        expect(p.hasSelection, isFalse);
+        expect(p.isPickingGroup, isFalse);
+        p.selectOnly(families[1]);
+        expect(p.selectedCount, 1);
+        expect(p.isSelected(families[1]), isTrue);
+        p.selectOnly(families[2]);
+        expect(p.selectedCount, 1);
+        expect(p.isSelected(families[2]), isTrue);
+      },
+    );
+
+    test('a tap resets the message to the template', () async {
       final p = provider(
         () async => Right(FamiliesNearMe(families: families, hasSchool: true)),
-      )..startInSelectMode();
+      );
       await p.load();
+      p.selectOnly(families[0]);
+      p.setCustomMessage('Hello there');
+      expect(p.useTemplate, isFalse);
+      p.selectOnly(families[1]);
+      expect(p.useTemplate, isTrue);
+      expect(p.customMessage, isEmpty);
+    });
+
+    test('picking a group: only mode with ticks, Select All works', () async {
+      final p = provider(
+        () async => Right(FamiliesNearMe(families: families, hasSchool: true)),
+      )..startPickingGroup();
+      await p.load();
+      expect(p.isPickingGroup, isTrue);
+      expect(p.hasSelection, isFalse);
+      p.toggleAllVisible();
       expect(p.selectedCount, 4);
       expect(p.allVisibleSelected, isTrue);
       p.toggleAllVisible();

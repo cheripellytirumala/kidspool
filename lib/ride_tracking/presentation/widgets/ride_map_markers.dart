@@ -83,6 +83,76 @@ class RideMapMarkers {
     }
   }
 
+  /// A stop of trip rider [number] in their [color]: the pick-up is a
+  /// filled disc with the number; the drop-off ([dropoff]) a white disc
+  /// ringed in the colour, with a little flag.
+  static Future<BitmapDescriptor> rider({
+    required int number,
+    required Color color,
+    required bool dropoff,
+    required double pixelRatio,
+  }) => _render(const Size(44, 52), pixelRatio, (c) {
+    const center = Offset(22, 20);
+    // Soft shadow, then the pin's tail.
+    c.drawCircle(
+      center + const Offset(0, 4),
+      17,
+      Paint()
+        ..color = const Color(0x40000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+    );
+    final tail = Path()
+      ..moveTo(15, 31)
+      ..lineTo(22, 46)
+      ..lineTo(29, 31)
+      ..close();
+    c.drawPath(tail, Paint()..color = AppColors.ink);
+    c.drawCircle(center, 18, Paint()..color = AppColors.ink);
+    c.drawCircle(
+      center,
+      15,
+      Paint()..color = dropoff ? AppColors.screen : color,
+    );
+    if (dropoff) {
+      c.drawCircle(
+        center,
+        12,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
+    }
+    final label = TextPainter(
+      text: TextSpan(
+        text: '$number',
+        style: const TextStyle(
+          fontFamily: AppTextStyles.fontFamily,
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: AppColors.ink,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    label.paint(c, center - Offset(label.width / 2, label.height / 2));
+    if (dropoff) {
+      // Flag on the top right: it's where this rider gets off.
+      c.drawRect(
+        const Rect.fromLTWH(33, 2, 2, 12),
+        Paint()..color = AppColors.ink,
+      );
+      c.drawPath(
+        Path()
+          ..moveTo(35, 2)
+          ..lineTo(43, 5)
+          ..lineTo(35, 8)
+          ..close(),
+        Paint()..color = color,
+      );
+    }
+  });
+
   static Future<PictureInfo> _picture(String asset) =>
       vg.loadPicture(SvgAssetLoader(asset), null);
 

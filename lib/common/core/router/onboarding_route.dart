@@ -2,6 +2,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/entities/my_status.dart';
 import '../di/injection_container.dart';
+import '../network/auth_token_provider.dart';
+import '../services/add_members_skip_store.dart';
 import '../services/ride_mode_store.dart';
 import 'app_routes.dart';
 
@@ -11,9 +13,7 @@ abstract final class OnboardingRoute {
     if (!status.hasRole || !status.hasDefaultAddress) {
       return AppRoutes.aboutYou;
     }
-    final kidsOrHome = status.kidsCount == 0
-        ? AppRoutes.addChild
-        : AppRoutes.home;
+    final kidsOrHome = membersOrHome(status.kidsCount);
     return switch (status.onboardingStatus) {
       // Parents who only need rides skip the ID / license step, and so do
       // parents who tapped "Skip for now" on it.
@@ -27,6 +27,20 @@ abstract final class OnboardingRoute {
       OnboardingStatus.pendingReview || OnboardingStatus.approved => kidsOrHome,
     };
   }
+
+  /// After sign-up's ID step: "Add a member", unless the user already added
+  /// someone ([kidsCount], not counting "You") or skipped it.
+  static String membersOrHome(int kidsCount) =>
+      kidsCount > 0 || skippedAddMembers() ? AppRoutes.home : AppRoutes.addChild;
+
+  /// "Skip for now" was tapped on "Add a member" for this account.
+  static bool skippedAddMembers() =>
+      sl.isRegistered<SharedPreferences>() &&
+      sl.isRegistered<AuthTokenProvider>() &&
+      AddMembersSkipStore.hasSkipped(
+        sl<SharedPreferences>(),
+        sl<AuthTokenProvider>().session?.userId,
+      );
 
   /// "I need rides" was chosen on this device (no license needed).
   static bool isRiderOnly() =>

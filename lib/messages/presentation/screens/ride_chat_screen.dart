@@ -15,6 +15,7 @@ import '../../data/data_sources/local/hidden_chats_store.dart';
 import '../../domain/entities/ride_request.dart';
 import '../../domain/usecases/pass_ride_request.dart';
 import '../providers/ride_chat_provider.dart';
+import '../widgets/far_pickup_check.dart';
 import '../widgets/chat_widgets.dart';
 import '../widgets/messages_common.dart';
 import '../../../safety/domain/safety_entities.dart';
@@ -380,8 +381,15 @@ class _ChatViewState extends State<_ChatView> with WidgetsBindingObserver {
         '$name needs a ride',
         RideCardActions(
           primary: 'I can help',
-          onPrimary: () =>
-              _act(p.offer, 'Offer sent — waiting for $name to accept.'),
+          onPrimary: () async {
+            final go = await confirmFarPickup(
+              context,
+              requestId: ride.id,
+              riderName: name,
+            );
+            if (!go || !mounted) return;
+            await _act(p.offer, 'Offer sent — waiting for $name to accept.');
+          },
         ),
       );
     }

@@ -1,24 +1,25 @@
-// send-ride-push — S19 "Ride started" / S20 "Arrived" pushes to the parent.
+// send-ride-push — sends one ride notification to one member's phones (FCM).
 //
-// Called by a Supabase Database Webhook on `public.ride_requests` UPDATE
-// (payload `{type, table, record, old_record}`), with the header
-// `x-webhook-secret: <RIDE_PUSH_WEBHOOK_SECRET>`.
+// Called by the database (public.send_push, via pg_net) whenever a ride event
+// happens, with the header `x-webhook-secret: <RIDE_PUSH_WEBHOOK_SECRET>`.
+// The database decides who gets what and writes the copy (the same wording as
+// get_my_notifications), so this function only delivers:
 //
-//   started_at   null → set   ⇒ S19  kind `ride_started`
-//   completed_at null → set   ⇒ S20  kind `ride_arrived`
-//   anything else             ⇒ 200 {skipped}
+//   POST { userId, kind, requestId, title, body }
 //
-// Title / body copy matches get_my_notifications
-// (docs/backend/2026-11-05_get_my_notifications.sql), so the push, the in-app
-// banner and the Notifications list read the same.
+// Kinds — for the member who asked for the ride: offer_received, ride_started,
+// driver_at_pickup, ride_arrived, driver_cancelled, ride_cancelled.
+// For the Ride Partner: ride_request, drive_booked, drive_cancelled,
+// offer_declined, ride_cancelled.
+// See docs/backend/2026-12-01_push_notifications.sql.
 //
 // Sends through FCM HTTP v1 to every token in `public.push_tokens` for
-// `record.parent_id` and deletes tokens FCM reports as no longer valid.
+// `userId` and deletes the tokens FCM reports as no longer valid.
 //
 // Secrets / env:
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY   (provided by Supabase)
 //   FCM_SERVICE_ACCOUNT        Firebase service-account JSON (whole file)
-//   RIDE_PUSH_WEBHOOK_SECRET   shared with the Database Webhook header
+//   RIDE_PUSH_WEBHOOK_SECRET   same value as the vault secret ride_push_secret
 //
 // Deploy: supabase functions deploy send-ride-push --no-verify-jwt
 // Setup:  docs/backend/2026-11-10_push_setup.md
@@ -27,12 +28,12 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 type Row = Record<string, unknown>;
 
-interface WebhookPayload {
-  type?: string;
-  table?: string;
-  schema?: string;
-  record?: Row | null;
-  old_record?: Row | null;
+interface PushEvent {
+  userId: string;
+  kind: string;
+  requestId: string;
+  title: string;
+  body: string;
 }
 
 interface ServiceAccount {
@@ -41,8 +42,6 @@ interface ServiceAccount {
   private_key: string;
   token_uri?: string;
 }
-
-type RideKind = "ride_started" | "ride_arrived";
 
 const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -55,7 +54,7 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 
-const isSet = (value: unknown) => value !== null && value !== undefined && value !== "";
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 // ---------------------------------------------------------------- entry point
 
@@ -67,25 +66,22 @@ Deno.serve(async (req) => {
     return json({ error: "unauthorized" }, 401);
   }
 
-  let payload: WebhookPayload;
+  let raw: Row;
   try {
-    payload = await req.json();
+    raw = await req.json();
   } catch {
     return json({ error: "invalid_json" }, 400);
   }
-
-  const record = payload.record ?? null;
-  const old = payload.old_record ?? null;
-  if (payload.type !== "UPDATE" || payload.table !== "ride_requests" || !record || !old) {
-    return json({ skipped: "not_a_ride_request_update" });
+  const event: PushEvent = {
+    userId: text(raw.userId),
+    kind: text(raw.kind),
+    requestId: text(raw.requestId),
+    title: text(raw.title),
+    body: text(raw.body),
+  };
+  if (!event.userId || !event.kind || !event.title) {
+    return json({ skipped: "missing_fields" });
   }
-
-  const kind = rideEvent(record, old);
-  if (!kind) return json({ skipped: "no_ride_event" });
-
-  const requestId = String(record.id ?? "");
-  const parentId = record.parent_id ? String(record.parent_id) : "";
-  if (!requestId || !parentId) return json({ skipped: "missing_ids" });
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -96,21 +92,13 @@ Deno.serve(async (req) => {
   const { data: tokenRows, error: tokenError } = await supabase
     .from("push_tokens")
     .select("token")
-    .eq("user_id", parentId);
+    .eq("user_id", event.userId);
   if (tokenError) {
     console.error("push_tokens lookup failed", tokenError);
     return json({ error: "token_lookup_failed" }, 500);
   }
   const tokens: string[] = ((tokenRows ?? []) as Row[]).map((r) => String(r.token));
-  if (tokens.length === 0) return json({ skipped: "no_tokens", kind, requestId });
-
-  let copy: { title: string; body: string };
-  try {
-    copy = await buildCopy(supabase, kind, record);
-  } catch (error) {
-    console.error("copy lookup failed", error);
-    return json({ error: "copy_lookup_failed" }, 500);
-  }
+  if (tokens.length === 0) return json({ skipped: "no_tokens", kind: event.kind });
 
   let account: ServiceAccount;
   try {
@@ -128,11 +116,11 @@ Deno.serve(async (req) => {
     return json({ error: "fcm_auth_failed" }, 500);
   }
 
-  const alertId = `${kind}:${requestId}`;
+  // Same id as the app's in-app alert for this event, so the push and the
+  // app's own notification replace each other instead of showing twice.
+  const alertId = `${event.kind}:${event.requestId}`;
   const results = await Promise.all(
-    tokens.map((token) =>
-      sendToToken(account.project_id, accessToken, token, kind, requestId, alertId, copy)
-    ),
+    tokens.map((token) => sendToToken(account.project_id, accessToken, token, event, alertId)),
   );
 
   const stale = results.filter((r) => r.stale).map((r) => r.token);
@@ -141,106 +129,16 @@ Deno.serve(async (req) => {
     if (error) console.error("stale token cleanup failed", error);
   }
 
-  return json({
-    kind,
-    requestId,
+  const summary = {
+    kind: event.kind,
+    requestId: event.requestId,
     sent: results.filter((r) => r.ok).length,
     failed: results.filter((r) => !r.ok).length,
     removed: stale.length,
-  });
-});
-
-// ---------------------------------------------------------------- event + copy
-
-/** S19 / S20 from the timestamps that just changed; null otherwise. */
-function rideEvent(record: Row, old: Row): RideKind | null {
-  // Both in one update (unusual): the ride is over, say it arrived.
-  if (!isSet(old.completed_at) && isSet(record.completed_at)) return "ride_arrived";
-  if (!isSet(old.started_at) && isSet(record.started_at)) return "ride_started";
-  return null;
-}
-
-/** Same wording as get_my_notifications (first names only). */
-async function buildCopy(
-  // deno-lint-ignore no-explicit-any
-  supabase: any,
-  kind: RideKind,
-  record: Row,
-): Promise<{ title: string; body: string }> {
-  const requestId = String(record.id);
-
-  const [kidsRes, schoolRes, driverRes] = await Promise.all([
-    supabase
-      .from("ride_request_kids")
-      .select("kids(first_name)")
-      .eq("request_id", requestId),
-    record.school_id
-      ? supabase.from("schools").select("name").eq("id", record.school_id).maybeSingle()
-      : Promise.resolve({ data: null, error: null }),
-    record.driver_id
-      ? supabase
-        .from("profiles")
-        .select("first_name, full_name")
-        .eq("id", record.driver_id)
-        .maybeSingle()
-      : Promise.resolve({ data: null, error: null }),
-  ]);
-  for (const res of [kidsRes, schoolRes, driverRes]) {
-    if (res.error) throw res.error;
-  }
-
-  const kidNames = ((kidsRes.data ?? []) as Row[])
-    .map((row) => {
-      const kid = row.kids as Row | Row[] | null;
-      const first = Array.isArray(kid) ? kid[0]?.first_name : kid?.first_name;
-      return typeof first === "string" ? first.trim() : "";
-    })
-    .filter((name) => name.length > 0)
-    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  const kids = kidNames.length > 0 ? kidNames.join(" & ") : "your riders";
-
-  const schoolName = (schoolRes.data as Row | null)?.name;
-  const school = typeof schoolName === "string" && schoolName.trim() ? schoolName : "the drop-off";
-
-  const driver = driverRes.data as Row | null;
-  const firstName = typeof driver?.first_name === "string" ? driver.first_name.trim() : "";
-  const fullFirst = typeof driver?.full_name === "string"
-    ? driver.full_name.trim().split(" ")[0]
-    : "";
-  const driverName = firstName || fullFirst || "Your Ride Partner";
-
-  if (kind === "ride_started") {
-    return {
-      title: "Ride started 🚗",
-      body: `${driverName} is on the way to pick up ${kids}.`,
-    };
-  }
-  const tz = typeof record.time_zone === "string" && record.time_zone ? record.time_zone : "UTC";
-  return {
-    title: `${kids} reached ${school} ✅`,
-    body: `${driverName}’s car arrived at ${clockTime(String(record.completed_at), tz)}.`,
   };
-}
-
-/** `FMHH12:MI AM` in the ride's time zone, e.g. "8:05 AM". */
-function clockTime(iso: string, timeZone: string): string {
-  const date = new Date(iso);
-  const format = (zone: string) =>
-    new Intl.DateTimeFormat("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-      timeZone: zone,
-    }).format(date);
-  let text: string;
-  try {
-    text = format(timeZone);
-  } catch {
-    text = format("UTC");
-  }
-  // Newer ICU puts a narrow no-break space before AM/PM.
-  return text.replace(/ | /g, " ");
-}
+  console.log(JSON.stringify(summary));
+  return json(summary);
+});
 
 // ---------------------------------------------------------------- FCM HTTP v1
 
@@ -255,31 +153,26 @@ async function sendToToken(
   projectId: string,
   accessToken: string,
   token: string,
-  kind: RideKind,
-  requestId: string,
+  event: PushEvent,
   alertId: string,
-  copy: { title: string; body: string },
 ): Promise<SendResult> {
   const message = {
     message: {
       token,
-      notification: { title: copy.title, body: copy.body },
+      notification: { title: event.title, body: event.body },
       // Read by the app on tap (RideAlertPayload.fromData).
-      data: { kind, requestId },
+      data: { kind: event.kind, requestId: event.requestId },
       android: {
         priority: "HIGH",
         notification: {
           channel_id: ANDROID_CHANNEL_ID,
           sound: "default",
-          // Same (tag, id 0) as the app's local notification for this event,
-          // so the two replace each other.
           tag: alertId,
         },
       },
       apns: {
         headers: {
           "apns-priority": "10",
-          // Same identifier as the app's local notification for this event.
           "apns-collapse-id": String(notificationId(alertId)),
         },
         payload: { aps: { sound: "default" } },
@@ -398,11 +291,8 @@ function base64url(input: string | Uint8Array): string {
 
 /** Length-safe string comparison for the webhook secret. */
 function safeEqual(a: string, b: string): boolean {
-  const x = new TextEncoder().encode(a);
-  const y = new TextEncoder().encode(b);
-  let diff = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) {
-    diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-  }
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 }

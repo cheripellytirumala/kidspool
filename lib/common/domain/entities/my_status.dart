@@ -56,6 +56,9 @@ class MyStatus extends Equatable {
     this.gender,
     this.licenseSkipAllowed = true,
     this.licenseSkipped = false,
+    this.givesRides,
+    this.serverCanGiveRides,
+    this.licenseRequiredToDrive = true,
   });
 
   /// `parent`, `staff` or `null` while not chosen yet.
@@ -88,6 +91,21 @@ class MyStatus extends Equatable {
   /// A driver's license was checked and approved.
   bool get isLicenseVerified => licenseStatus == OnboardingStatus.approved;
 
+  /// The server's copy of "I get and give rides" (`profiles.gives_rides`);
+  /// null on a server without it.
+  final bool? givesRides;
+
+  /// `canGiveRides` from the server; null on a server without it.
+  final bool? serverCanGiveRides;
+
+  /// `app_settings.license_required_to_drive`: false lets members who chose
+  /// to give rides drive without a verified license.
+  final bool licenseRequiredToDrive;
+
+  /// Can drive (offer rides, "Available"): a verified license, or — when
+  /// the license isn't required — the choice to give rides.
+  bool get canGiveRides => serverCanGiveRides ?? isLicenseVerified;
+
   bool get hasRole => role != null;
   bool get isApproved => onboardingStatus == OnboardingStatus.approved;
 
@@ -108,6 +126,9 @@ class MyStatus extends Equatable {
     gender: gender,
     licenseSkipAllowed: licenseSkipAllowed,
     licenseSkipped: licenseSkipped,
+    givesRides: givesRides,
+    serverCanGiveRides: serverCanGiveRides,
+    licenseRequiredToDrive: licenseRequiredToDrive,
   );
 
   @override
@@ -124,5 +145,8 @@ class MyStatus extends Equatable {
     gender,
     licenseSkipAllowed,
     licenseSkipped,
+    givesRides,
+    serverCanGiveRides,
+    licenseRequiredToDrive,
   ];
 }

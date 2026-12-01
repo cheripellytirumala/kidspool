@@ -51,7 +51,13 @@ class DropOffPickerSheet extends StatefulWidget {
 }
 
 class _DropOffPickerSheetState extends State<DropOffPickerSheet> {
-  DropOffMode _mode = DropOffMode.saved;
+  // Nothing saved yet: open straight on the search.
+  late DropOffMode _mode =
+      widget.schools.isEmpty &&
+          widget.activities.isEmpty &&
+          widget.selected == null
+      ? DropOffMode.addNew
+      : DropOffMode.saved;
   final TextEditingController _query = TextEditingController();
 
   @override

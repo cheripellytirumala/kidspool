@@ -6,6 +6,8 @@ import '../../../auth/presentation/screens/scan_photo_id_screen.dart'
     show ScanIdArgs;
 import '../../../auth/presentation/screens/about_you_screen.dart'
     show AboutYouArgs;
+import '../../../add_kids/domain/entities/child.dart';
+import '../../../add_kids/presentation/providers/kids_provider.dart';
 import '../../../add_kids/presentation/screens/add_child_screen.dart'
     show AddChildArgs;
 import '../../../add_kids/core/constants/kids_assets.dart';
@@ -168,6 +170,7 @@ class _ProfileView extends StatelessWidget {
           expanded: provider.isExpanded(kid.id),
           onToggle: () => provider.toggleKid(kid.id),
           onEdit: () => actions.editKid(kid.id),
+          onRemove: kid.isSelf ? null : () => actions.removeKid(kid),
         ),
       if (overview.kidsError != null)
         ProfileSectionError(
@@ -189,7 +192,7 @@ class _ProfileView extends StatelessWidget {
           ),
           title: place.name,
           subtitle: 'Location · ${place.kids}',
-          onTap: actions.addPlace,
+          onTap: () => actions.locationActions(place),
         ),
       ProfileAddRow(label: 'Add location', onTap: actions.addPlace),
 
@@ -293,13 +296,13 @@ class _ProfileView extends StatelessWidget {
 }
 
 /// A school or activity row: its name and which kids go there.
-typedef _KidPlace = ({String name, bool isSchool, String kids});
+typedef _KidPlace = ({String id, String name, bool isSchool, String kids});
 
 /// Schools (from the kids) first, then activities saved for them.
 List<_KidPlace> _kidPlaces(ProfileOverview overview) {
   final names = {
     for (final k in overview.kids)
-      if (k.firstName.isNotEmpty) k.id: k.firstName,
+      if (k.firstName.isNotEmpty) k.id: k.displayName,
   };
   String kidsOf(Iterable<String> ids) =>
       [for (final id in ids) ?names[id]].join(' & ');
@@ -315,11 +318,11 @@ List<_KidPlace> _kidPlaces(ProfileOverview overview) {
       ? sl<KidActivitiesStore>().read()
       : const <KidActivity>[];
   return [
-    for (final s in schools.values)
-      (name: s.name, isSchool: true, kids: kidsOf(s.kidIds)),
+    for (final MapEntry(key: id, value: s) in schools.entries)
+      (id: id, name: s.name, isSchool: true, kids: kidsOf(s.kidIds)),
     for (final a in activities)
       if (kidsOf(a.childIds) case final kids when kids.isNotEmpty)
-        (name: a.place.name, isSchool: false, kids: kids),
+        (id: a.place.id, name: a.place.name, isSchool: false, kids: kids),
   ];
 }
 
@@ -360,6 +363,58 @@ class _ProfileActions {
     AppRoutes.whereKidsGo,
     arguments: const WhereKidsGoArgs(returnOnSave: true),
   );
+
+  /// Remove a member (not "You"): asks first.
+  Future<void> removeKid(Child kid) async {
+    final ok = await showProfileConfirm(
+      context,
+      title: 'Remove ${kid.firstName}?',
+      message:
+          '${kid.firstName} and their places are removed from your members. '
+          'Past rides stay in your history. You can add them again any time.',
+      confirmLabel: 'Remove',
+    );
+    if (!ok || !context.mounted) return;
+    final kids = sl<KidsProvider>();
+    await kids.load();
+    final error = await kids.removeChild(kid.id);
+    if (!context.mounted) return;
+    showAppSnack(context, error ?? '${kid.firstName} was removed.');
+    await provider.load();
+  }
+
+  /// A location row: change who goes there, or delete it.
+  Future<void> locationActions(_KidPlace place) async {
+    final action = await showLocationActionsSheet(
+      context,
+      name: place.name,
+      detail: place.kids,
+    );
+    if (action == null || !context.mounted) return;
+    switch (action) {
+      case LocationAction.edit:
+        addPlace();
+      case LocationAction.delete:
+        final ok = await showProfileConfirm(
+          context,
+          title: 'Delete ${place.name}?',
+          message:
+              'It’s removed for ${place.kids}. Rides already asked for keep '
+              'their drop-off.',
+          confirmLabel: 'Delete',
+        );
+        if (!ok || !context.mounted) return;
+        final kids = sl<KidsProvider>();
+        await kids.load();
+        final error = await kids.deleteLocation(
+          place.id,
+          isMain: place.isSchool,
+        );
+        if (!context.mounted) return;
+        showAppSnack(context, error ?? '${place.name} was deleted.');
+        await provider.load();
+    }
+  }
 
   Future<void> changeRideMode(RideMode current) async {
     final mode = await showRideModeSheet(context, current);

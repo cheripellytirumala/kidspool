@@ -17,6 +17,7 @@ import '../../../common/presentation/widgets/app_toggle.dart';
 import '../../domain/entities/ride_schedule.dart';
 import '../providers/ask_ride_provider.dart';
 import '../providers/drop_off_search_provider.dart';
+import '../widgets/add_place_sheet.dart';
 import '../widgets/ask_ride_common.dart';
 import '../widgets/ask_ride_sheet.dart';
 import '../widgets/drop_off_picker_sheet.dart';
@@ -283,8 +284,8 @@ class _Form extends StatelessWidget {
                 title: title,
                 activities: provider.activityPlaces,
                 emptyMessage:
-                    'Add a location first: Profile → Locations → '
-                    'Add location.',
+                    'No saved locations yet. Tap Add new location to find '
+                    'one.',
               ),
             ),
     );
@@ -294,6 +295,7 @@ class _Form extends StatelessWidget {
         return;
       case PlacePicked(:final place):
         pickup ? provider.setPickup(place) : provider.setDropOff(place);
+        if (!homeEnd) await _offerToAddPlace(context, place);
       case CustomPlacePicked(:final place):
         pickup ? provider.setPickup(place) : provider.setDropOff(place);
         // A searched place is kept with the kids' places.
@@ -312,6 +314,21 @@ class _Form extends StatelessWidget {
             ..showSnackBar(SnackBar(content: Text(error)));
         }
     }
+  }
+
+  /// A saved place that isn't the riders' place yet (e.g. picked for
+  /// "You"): offer to add it here instead of an error on Send.
+  Future<void> _offerToAddPlace(BuildContext context, SavedPlace place) async {
+    final provider = context.read<AskRideProvider>();
+    final riders = provider.ridersMissingPlace(place);
+    if (riders.isEmpty) return;
+    final add = await showAskRideSheet<bool>(
+      context,
+      AddPlaceSheet(place: place, riders: riders),
+    );
+    if (add != true || !context.mounted) return;
+    final error = await provider.addPlaceFor(riders, place);
+    if (error != null && context.mounted) showAppSnack(context, error);
   }
 
   Future<void> _pickOnce(BuildContext context) async {

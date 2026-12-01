@@ -30,6 +30,12 @@ enum NotificationKind {
   rideRequest('ride_request'),
   offerDeclined('offer_declined'),
 
+  /// The member accepted the Ride Partner's offer: the ride is booked.
+  driveBooked('drive_booked'),
+
+  /// The member cancelled a ride the Ride Partner had booked or offered on.
+  driveCancelled('drive_cancelled'),
+
   /// A kind this app version doesn't know yet: shown, not tappable.
   other('other');
 

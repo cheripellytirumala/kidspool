@@ -44,6 +44,10 @@ class _RideCompletedView extends StatelessWidget {
     context,
   ).pushNamedAndRemoveUntil(AppRoutes.home, (_) => false);
 
+  /// "Done": like Back — the dashboard, or Notifications when the ride was
+  /// opened from there (see BackToHomeScope on this route).
+  void _done(BuildContext context) => Navigator.of(context).maybePop();
+
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<RideCompletedProvider>();
@@ -97,7 +101,7 @@ class _RideCompletedView extends StatelessWidget {
                       RidePillButton(
                         label: 'Done',
                         icon: RideTrackingAssets.done,
-                        onPressed: () => _goHome(context),
+                        onPressed: () => _done(context),
                       ),
                       const SizedBox(height: 14),
                       RidePillButton(

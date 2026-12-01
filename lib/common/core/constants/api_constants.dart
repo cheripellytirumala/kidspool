@@ -68,6 +68,10 @@ abstract final class ApiConstants {
   /// saved on the account (`profiles.license_skipped_at`).
   static const String setLicenseSkipped = 'set_license_skipped';
 
+  /// `set_gives_rides(givesRides)` → `{givesRides, canGiveRides}`: the
+  /// "I get and give rides" choice, so the server knows who drives.
+  static const String setGivesRides = 'set_gives_rides';
+
   // ---------------------------------------------------------------------------
   // Common response keys
   // ---------------------------------------------------------------------------

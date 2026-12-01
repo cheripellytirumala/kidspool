@@ -22,6 +22,7 @@ import 'package:kidspool/home/domain/entities/family.dart';
 import 'package:kidspool/home/domain/repositories/home_repository.dart';
 import 'package:kidspool/home/domain/usecases/get_families_near_me.dart';
 import 'package:kidspool/home/presentation/providers/families_near_you_provider.dart';
+import 'package:kidspool/home/presentation/screens/families_near_you_screen.dart';
 import 'package:kidspool/messages/core/constants/messages_api_constants.dart';
 import 'package:kidspool/messages/domain/usecases/create_ride_group.dart';
 import 'package:kidspool/messages/data/data_sources/remote/messages_remote_data_source.dart';
@@ -454,6 +455,19 @@ class _NoHome implements HomeRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Answers Families near you with [families].
+class _FamiliesHome extends _NoHome {
+  _FamiliesHome(this.families);
+
+  final List<Family> families;
+
+  @override
+  Future<Either<Failure, FamiliesNearMe>> getFamiliesNearMe({
+    String? schoolId,
+    double? radiusMiles,
+  }) async => Right(FamiliesNearMe(families: families, hasSchool: true));
+}
+
 Family _family(String id, String schoolId, String school) => Family(
   id: id,
   parentName: id,
@@ -674,7 +688,7 @@ void main() {
       p.dispose();
     });
 
-    test('people with the green dot come first, then the rest', () async {
+    test('newest first only: the green dot does not move a chat up', () async {
       final repo = _GroupsRepository()..rachelAvailable = true;
       final p = _messagesProvider(repo);
       await p.load();
@@ -685,8 +699,8 @@ void main() {
             RideGroupItem(:final group) => group.name,
           },
       ];
-      // Rachel's chat is older than the Lincoln group but she's Available.
-      expect(order, ['Rachel', 'Home → Lincoln parents', 'Swim carpool']);
+      // Rachel is Available, but her chat is older than the Lincoln group.
+      expect(order, ['Home → Lincoln parents', 'Rachel', 'Swim carpool']);
       p.dispose();
     });
 
@@ -1112,7 +1126,9 @@ void main() {
       'Start a group creates the ride, then posts it in the group',
       () async {
         final repo = _GroupsRepository();
-        final p = make(repo);
+        final p = make(repo)
+          ..toggle(_family('ava', 'lincoln', 'Lincoln Elementary'))
+          ..toggle(_family('ben', 'lincoln', 'Lincoln Elementary'));
         expect(p.canDeliver, isTrue); // the Hi will go with the new ride
         final (id, error) = await p.startGroupWithRide('Home → Lincoln');
         expect((id, error), ('new-group', null));
@@ -1123,6 +1139,7 @@ void main() {
 
     test('a failed ride creation stops Say Hi with its error', () async {
       final p = make(_GroupsRepository(), createError: 'Pick-up too soon');
+      p.selectOnly(p.families.first);
       expect(await p.sendMessage(), (0, 'Pick-up too soon'));
       expect(creates, 1);
     });
@@ -1202,7 +1219,7 @@ void main() {
     test('Say Hi to one parent: Hi, then the ride, in that chat', () async {
       final repo = _GroupsRepository();
       final p = make(repo);
-      p.toggle(p.families[1]); // only ava stays selected
+      p.selectOnly(p.families.first); // tapped ava
       expect(await p.sendMessage(), (1, null));
       expect(p.deliveredTo, ['ava']);
       expect(p.rideRequestId, 'req-9');
@@ -1287,6 +1304,61 @@ void main() {
       final (id, error) = await p.startGroup('S');
       expect(id, isNull);
       expect(error, MessagesApiConstants.groupsMissingMessage);
+    });
+  });
+
+  group('Families near you: tap a family, no multi-select', () {
+    Future<void> setUpFamilies(_GroupsRepository repo) async {
+      await _register(repo);
+      sl.registerFactory<FamiliesNearYouProvider>(
+        () => FamiliesNearYouProvider(
+          getFamiliesNearMe: GetFamiliesNearMe(
+            _FamiliesHome([
+              _family('ava', 'lincoln', 'Lincoln Elementary'),
+              _family('ben', 'lincoln', 'Lincoln Elementary'),
+            ]),
+          ),
+          createRideGroup: CreateRideGroup(repo),
+        ),
+      );
+    }
+
+    testWidgets('no checkboxes; tapping a family opens its sheet', (
+      tester,
+    ) async {
+      await setUpFamilies(_GroupsRepository());
+      await _pump(tester, const FamiliesNearYouScreen());
+      expect(find.text('ava'), findsOneWidget);
+      expect(find.text('Select All'), findsNothing);
+      expect(find.text('Say Hi'), findsNothing);
+      expect(find.text('Start a group'), findsNothing);
+
+      await tester.tap(find.text('ava'));
+      await tester.pumpAndSettle();
+      expect(find.text('Say hi to ava'), findsOneWidget);
+      expect(find.text('Send'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _dispose(tester);
+    });
+
+    testWidgets('Start a group from Ride groups keeps the ticks', (
+      tester,
+    ) async {
+      await setUpFamilies(_GroupsRepository());
+      await _pump(
+        tester,
+        const FamiliesNearYouScreen(),
+        arguments: FamiliesNearYouScreen.groupArgument,
+      );
+      expect(find.text('Select All'), findsOneWidget);
+      expect(find.text('Start a group'), findsOneWidget);
+
+      await tester.tap(find.text('ava'));
+      await tester.pumpAndSettle();
+      // Ticks the family instead of opening the sheet.
+      expect(find.text('Say hi to ava'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await _dispose(tester);
     });
   });
 

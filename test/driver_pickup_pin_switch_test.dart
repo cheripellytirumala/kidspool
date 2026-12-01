@@ -48,6 +48,12 @@ class _Sharing implements RideLocationSharing {
   void start(String id) => requestId = id;
   @override
   void stop() => requestId = null;
+  @override
+  Set<String> get requestIds => {?requestId};
+  @override
+  void stopFor(String id) {
+    if (requestId == id) requestId = null;
+  }
 }
 
 Future<LiveTrackingProvider> _open({

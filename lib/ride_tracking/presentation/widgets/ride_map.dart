@@ -10,6 +10,8 @@ import '../../../common/presentation/theme/app_colors.dart';
 import '../../core/constants/ride_map_style.dart';
 import '../../core/constants/ride_tracking_assets.dart';
 import '../../domain/entities/ride_tracking.dart' as ride;
+import '../../core/utils/ride_format.dart';
+import 'trip_riders_strip.dart';
 import 'ride_map_markers.dart';
 import 'ride_styles.dart';
 import '../../../common/core/di/injection_container.dart';
@@ -29,9 +31,15 @@ class RideMap extends StatefulWidget {
     required this.tracking,
     required this.padding,
     this.fallback,
+    this.trip = const [],
   });
 
   final ride.RideTracking? tracking;
+
+  /// Ride Partner with several riders: all of them, in pick-up order
+  /// ([tracking] included). The others' next stops show as numbered pins in
+  /// their trip colour, around the one car.
+  final List<ride.RideTracking> trip;
 
   /// Shown instead of [RideStaticMap] when no native map can be created.
   final Widget? fallback;
@@ -63,6 +71,10 @@ class _RideMapState extends State<RideMap> with SingleTickerProviderStateMixin {
   GoogleMapController? _controller;
   RideMapMarkers? _markers;
   String? _markersFor;
+
+  /// Numbered trip pins, by "number|pickup" / "number|dropoff".
+  final Map<String, BitmapDescriptor> _riderIcons = {};
+  final Set<String> _riderIconsLoading = {};
   DateTime? _lastTouch;
   bool _fitted = false;
 
@@ -307,7 +319,53 @@ class _RideMapState extends State<RideMap> with SingleTickerProviderStateMixin {
     super.dispose();
   }
 
+  /// The other riders' next stop: pick-up until they're on board, then
+  /// their drop-off. Riders done with are left out.
+  List<({int number, bool dropoff, ride.GeoPoint point, String label})>
+  get _tripStops {
+    final shown = widget.tracking?.requestId;
+    return [
+      for (final (i, r) in widget.trip.indexed)
+        if (r.requestId != shown && !r.completed && !r.closed)
+          if (r.pickedUp ? r.destination.point : r.pickup.point
+              case final point?)
+            (
+              number: i + 1,
+              dropoff: r.pickedUp,
+              point: point,
+              label:
+                  '${i + 1} · ${RideFormat.names(r.kidNames, fallback: r.parent?.firstName ?? 'Rider')}'
+                  ' · ${r.pickedUp ? 'drop-off' : 'pick-up'}',
+            ),
+    ];
+  }
+
+  void _loadRiderIcons() {
+    if (_mapAvailable == false) return;
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    for (final stop in _tripStops) {
+      final key = '${stop.number}|${stop.dropoff}';
+      if (_riderIcons.containsKey(key) || !_riderIconsLoading.add(key)) {
+        continue;
+      }
+      RideMapMarkers.rider(
+        number: stop.number,
+        color: TripColors.of(stop.number),
+        dropoff: stop.dropoff,
+        pixelRatio: ratio,
+      ).then(
+        (icon) {
+          if (mounted) setState(() => _riderIcons[key] = icon);
+        },
+        onError: (_) {
+          _riderIconsLoading.remove(key);
+        },
+      );
+    }
+  }
+
   void _loadMarkers() {
+    _loadRiderIcons();
     if (_mapAvailable == false) return;
     final label = widget.tracking?.destination.label ?? '';
     if (_markersFor == label) return;
@@ -327,6 +385,8 @@ class _RideMapState extends State<RideMap> with SingleTickerProviderStateMixin {
       ?(_carShown ?? t.location?.point),
       if (!t.pickedUp) ?t.pickup.point,
       ?t.destination.point,
+      // Keep every rider's next stop in view on a shared trip.
+      for (final stop in _tripStops) stop.point,
     ].map(_ll).toList();
   }
 
@@ -428,6 +488,17 @@ class _RideMapState extends State<RideMap> with SingleTickerProviderStateMixin {
           // Pin tip sits at the bottom of the 34px icon (y = 51 of 60).
           anchor: const Offset(0.5, 51 / 60),
         ),
+      for (final stop in _tripStops)
+        if (_riderIcons['${stop.number}|${stop.dropoff}'] case final icon?)
+          Marker(
+            markerId: MarkerId('rider-${stop.number}'),
+            position: _ll(stop.point),
+            icon: icon,
+            // The pin's tip at the bottom of the tail (y = 46 of 52).
+            anchor: const Offset(0.5, 46 / 52),
+            zIndexInt: 1,
+            infoWindow: InfoWindow(title: stop.label),
+          ),
       if (_carOnRoad case final p?)
         Marker(
           markerId: const MarkerId('car'),

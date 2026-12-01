@@ -7,7 +7,6 @@ import '../../../common/core/router/app_routes.dart';
 import '../../../common/presentation/state/view_state.dart';
 import '../../../common/presentation/theme/app_colors.dart';
 import '../../../common/presentation/theme/app_dimens.dart';
-import '../../../common/presentation/theme/app_text_styles.dart';
 import '../../../common/presentation/widgets/app_icon.dart';
 import '../../../common/presentation/widgets/app_loader.dart';
 import '../../../common/presentation/widgets/app_snack.dart';
@@ -23,6 +22,7 @@ import '../widgets/ride_safety_widgets.dart';
 import '../widgets/ride_start_view.dart';
 import '../widgets/ride_state_view.dart';
 import '../widgets/ride_styles.dart';
+import '../widgets/trip_riders_strip.dart';
 import '../../../common/presentation/theme/app_system_ui.dart';
 
 /// F22 · Live tracking. Reads [RideArgs] from the route; the requesting
@@ -84,14 +84,51 @@ class _LiveTrackingViewState extends State<_LiveTrackingView>
     }
   }
 
+  /// Riders already moved on from after their drop-off.
+  final Set<String> _movedOn = {};
+
   void _maybeShowCompleted(RideTracking? tracking) {
+    if (tracking != null && tracking.closed) _maybeMoveOnFromClosed(tracking);
     if (_leaving || tracking == null || !tracking.completed) return;
+    // Several riders on the trip: carry on with the next one.
+    final next = _provider.nextRider;
+    if (next != null) {
+      if (!_movedOn.add(tracking.requestId)) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _provider.select(next.requestId);
+        showAppSnack(
+          context,
+          '${tracking.tripRiderName} dropped off. '
+          'Next: ${next.tripRiderName}.',
+        );
+      });
+      return;
+    }
     _leaving = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       Navigator.of(context).pushReplacementNamed(
         AppRoutes.rideCompleted,
         arguments: RideArgs(tracking.requestId),
+      );
+    });
+  }
+
+  /// Driver with several riders: one of them cancelled (or ended) — carry
+  /// on with the next rider instead of stopping on "This ride was
+  /// cancelled".
+  void _maybeMoveOnFromClosed(RideTracking tracking) {
+    final next = _provider.nextRider;
+    if (next == null || !_movedOn.add(tracking.requestId)) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _provider.select(next.requestId);
+      showAppSnack(
+        context,
+        '${tracking.tripRiderName}’s ride '
+        '${tracking.pickedUpAt != null ? 'was ended' : 'was cancelled'}. '
+        'Next: ${next.tripRiderName}.',
       );
     });
   }
@@ -120,6 +157,7 @@ class _LiveTrackingViewState extends State<_LiveTrackingView>
     final reason = await RideSafetyDialogs.confirmCancel(
       context,
       isDriver: t.isDriver,
+      endsEarly: t.endsEarly,
       otherName:
           other?.firstName ?? (t.isDriver ? 'The member' : 'Your Ride Partner'),
     );
@@ -128,7 +166,10 @@ class _LiveTrackingViewState extends State<_LiveTrackingView>
       reason: reason.isEmpty ? null : reason,
     );
     if (!mounted) return;
-    showAppSnack(context, error ?? 'Ride cancelled.');
+    showAppSnack(
+      context,
+      error ?? (t.endsEarly ? 'Ride ended.' : 'Ride cancelled.'),
+    );
   }
 
   Future<void> _onSos(RideTracking tracking) async {
@@ -154,19 +195,18 @@ class _LiveTrackingViewState extends State<_LiveTrackingView>
     if (t.status != RideTrackingStatus.cancelled || t.startedAt == null) {
       return 'There’s nothing to track for this ride any more.';
     }
+    final early = t.pickedUpAt != null;
+    final what = early ? 'ended the ride early' : 'cancelled it before pick-up';
     final who = switch (t.cancelledBy) {
       'system' =>
-        'It wasn’t picked up within 3 hours of starting, so it '
+        'It wasn’t finished within 3 hours of starting, so it '
             'was closed automatically',
-      'driver' when t.isDriver => 'You cancelled it before pick-up',
-      'driver' =>
-        '${t.driver?.firstName ?? 'Your Ride Partner'} cancelled '
-            'it before pick-up',
-      'parent' when !t.isDriver => 'You cancelled it before pick-up',
-      'parent' =>
-        '${t.parent?.firstName ?? 'The member'} cancelled it '
-            'before pick-up',
-      _ => 'It was cancelled before pick-up',
+      'driver' when t.isDriver => 'You $what',
+      'driver' => '${t.driver?.firstName ?? 'Your Ride Partner'} $what',
+      'parent' when !t.isDriver => 'You $what',
+      'parent' => '${t.parent?.firstName ?? 'The member'} $what',
+      _ =>
+        early ? 'The ride was ended early' : 'It was cancelled before pick-up',
     };
     final reason = t.cancelReason;
     return reason == null || reason.isEmpty ? '$who.' : '$who · $reason.';
@@ -198,6 +238,8 @@ class _LiveTrackingViewState extends State<_LiveTrackingView>
       return RideStateView(
         dark: true,
         title: switch (tracking.status) {
+          RideTrackingStatus.cancelled when tracking.pickedUpAt != null =>
+            'This ride was ended',
           RideTrackingStatus.cancelled => 'This ride was cancelled',
           RideTrackingStatus.missed => 'This ride was missed',
           _ => 'This ride has expired',
@@ -214,9 +256,22 @@ class _LiveTrackingViewState extends State<_LiveTrackingView>
     void onCall() =>
         RideContact.call(context, name: otherName, phone: other?.phone);
 
+    final trip = provider.trip;
+    final tripStrip = trip.isEmpty
+        ? null
+        : TripRidersStrip(
+            riders: trip,
+            selectedId: tracking.requestId,
+            onSelect: provider.select,
+            onDark: provider.driverAction != DriverRideAction.start,
+            // The start screen already pads its content.
+            inset: provider.driverAction == DriverRideAction.start ? 0 : 16,
+          );
+
     // F20 · The Ride Partner before the ride starts.
     if (provider.driverAction == DriverRideAction.start) {
       return RideStartView(
+        trip: tripStrip,
         tracking: tracking,
         busy: provider.busyAction != null,
         onStart: _onDriverAction,
@@ -236,8 +291,11 @@ class _LiveTrackingViewState extends State<_LiveTrackingView>
             Positioned.fill(
               child: RideMap(
                 tracking: tracking,
+                trip: trip,
                 padding: EdgeInsets.only(
-                  top: MediaQuery.viewPaddingOf(context).top + 220,
+                  top:
+                      MediaQuery.viewPaddingOf(context).top +
+                      (tripStrip == null ? 110 : 210),
                   bottom: 300,
                 ),
               ),
@@ -248,6 +306,8 @@ class _LiveTrackingViewState extends State<_LiveTrackingView>
                   bottom: false,
                   child: _Header(
                     tracking: tracking,
+                    trip: tripStrip,
+                    riderNumber: provider.riderNumber(tracking.requestId),
                     sendingSos: provider.sendingSos,
                     onBack: () => Navigator.of(context).maybePop(),
                     onSos: () => _onSos(tracking),
@@ -318,33 +378,28 @@ class _Header extends StatelessWidget {
     required this.sendingSos,
     required this.onBack,
     required this.onSos,
+    this.trip,
+    this.riderNumber,
   });
 
   final RideTracking tracking;
+
+  /// Every rider on the trip (Ride Partner with several riders).
+  final Widget? trip;
+
+  /// The shown rider's number on the trip, for the status pill.
+  final int? riderNumber;
   final bool sendingSos;
   final VoidCallback onBack;
   final VoidCallback onSos;
 
-  (String, String) get _headline {
-    final t = tracking;
-    final kids = RideFormat.names(t.kidNames, fallback: 'Your members');
-    final verb = t.kids.length > 1 ? 'are' : 'is';
-    final driver = t.driver?.firstName ?? 'Your Ride Partner';
-    if (t.isDriver) {
-      if (!t.started) {
-        return ('Pick up $kids', 'at ${RideFormat.clock(t.pickupAt)}');
-      }
-      if (!t.pickedUp) return ('Heading to', '${t.pickup.label}…');
-      return ('Driving $kids', 'to ${t.destination.label}…');
-    }
-    if (!t.started) {
-      return ('$driver picks up $kids', 'at ${RideFormat.clock(t.pickupAt)}');
-    }
-    if (!t.pickedUp) return ('$driver is on the way', 'to pick up $kids…');
-    return ('$kids $verb heading', 'to ${t.destination.label}…');
+  String get _pill {
+    final number = riderNumber;
+    final pill = _pillText;
+    return number == null ? pill : 'Rider $number · $pill';
   }
 
-  String get _pill {
+  String get _pillText {
     final t = tracking;
     if (t.pickedUpAt case final at?) {
       return 'Picked up at ${t.pickup.label} · ${RideFormat.clock(at)}';
@@ -357,16 +412,8 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (line1, line2) = _headline;
-    final width = MediaQuery.sizeOf(context).width;
-    // Display/L is 44px on a 390pt phone; scale down on narrow screens.
-    final size = (width * 44 / 390).clamp(32.0, 44.0);
-    final headline = AppTextStyles.displayL.copyWith(
-      fontSize: size,
-      height: 1,
-      letterSpacing: -size * 0.03,
-      color: AppColors.textOnDark,
-    );
+    // No headline over the map ("… is on the way", "Heading to …",
+    // "Driving … to …"): just back, SOS, the status pill and the trip.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -381,37 +428,13 @@ class _Header extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                header: true,
-                label: '$line1 $line2',
-                excludeSemantics: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // The kids' names must stay whole: shrink rather than cut.
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(line1, maxLines: 1, style: headline),
-                    ),
-                    Text(
-                      line2,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: headline.copyWith(color: AppColors.lime),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              _StatusPill(text: _pill),
-            ],
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: _StatusPill(text: _pill),
           ),
         ),
+        if (trip case final strip?) ...[const SizedBox(height: 12), strip],
       ],
     );
   }

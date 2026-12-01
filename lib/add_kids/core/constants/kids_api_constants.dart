@@ -9,6 +9,10 @@ abstract final class KidsApiConstants {
   /// photoPath, schoolIdCardPath}]`.
   static const String getMyKids = 'get_my_kids';
 
+  /// `clear_my_place(placeId)`: removes a main place from every member who
+  /// has it (deleting a location in Profile).
+  static const String clearMyPlace = 'clear_my_place';
+
   /// `school_from_place(placeId, name, addressLine, city, state, zip,
   /// latitude, longitude)` → `{id, name, addressLine, city, state, zip}`.
   /// Finds or creates the `schools` row for a Google place.

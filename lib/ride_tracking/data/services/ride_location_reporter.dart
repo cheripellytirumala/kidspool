@@ -9,12 +9,16 @@ import '../data_sources/remote/ride_tracking_error_messages.dart';
 import '../data_sources/remote/ride_tracking_remote_data_source.dart';
 import '../models/ride_fix.dart';
 
-/// Sends the Ride Partner's position with `update_ride_location` from
-/// `start_ride` until `complete_ride`, every
+/// Sends the Ride Partner's position from `start_ride` until the last
+/// `complete_ride`, every
 /// [RideTrackingApiConstants.locationInterval] (5 s) — the last known fix
 /// again when the car hasn't moved. A move that came in sooner goes out on the next tick, so the
 /// parent's map never lags more than that. Foreground only: the app has no
 /// background-location setup.
+///
+/// One track per driver: with several riders on the road, each tick sends
+/// ONE `update_driver_location` for all of them (not one per ride). A server
+/// without it gets `update_ride_location` for each ride instead.
 class RideLocationReporter implements RideLocationSharing {
   RideLocationReporter({
     required RideLocationDataSource location,
@@ -27,7 +31,11 @@ class RideLocationReporter implements RideLocationSharing {
 
   static const Duration interval = RideTrackingApiConstants.locationInterval;
 
-  String? _requestId;
+  /// Rides in progress being shared, in the order they started.
+  final Set<String> _requestIds = <String>{};
+
+  /// The server has no `update_driver_location` yet: send per ride.
+  bool _perRide = false;
   StreamSubscription<RideFix>? _fixes;
   Timer? _flush;
   RideFix? _pending;
@@ -47,14 +55,17 @@ class RideLocationReporter implements RideLocationSharing {
   bool _sending = false;
 
   @override
-  String? get requestId => _requestId;
+  String? get requestId => _requestIds.firstOrNull;
+
+  @override
+  Set<String> get requestIds => Set.unmodifiable(_requestIds);
 
   @override
   void start(String requestId) {
-    if (_requestId == requestId) return;
-    stop();
-    _requestId = requestId;
+    if (!_requestIds.add(requestId)) return;
     AppLogger.debug('sharing location for $requestId', tag: 'Tracking');
+    // Already on the road with another rider: same GPS, same track.
+    if (_fixes != null) return;
     _fixes = _location.fixes().listen(
       (fix) {
         // A poor fix (tunnel, urban canyon) would make the car jump; skip it
@@ -87,9 +98,16 @@ class RideLocationReporter implements RideLocationSharing {
   }
 
   @override
+  void stopFor(String requestId) {
+    if (!_requestIds.remove(requestId)) return;
+    AppLogger.debug('done with $requestId', tag: 'Tracking');
+    if (_requestIds.isEmpty) stop();
+  }
+
+  @override
   void stop() {
-    if (_requestId != null) {
-      AppLogger.debug('stopped $_requestId', tag: 'Tracking');
+    if (_requestIds.isNotEmpty) {
+      AppLogger.debug('stopped ${_requestIds.join(', ')}', tag: 'Tracking');
     }
     _fixes?.cancel();
     _flush?.cancel();
@@ -99,24 +117,31 @@ class RideLocationReporter implements RideLocationSharing {
     _latest = null;
     _lastSent = null;
     _lastGoodAt = null;
-    _requestId = null;
+    _requestIds.clear();
   }
 
   Future<void> _send() async {
-    final id = _requestId;
     // Nothing new (car standing still): re-send the last fix so the parent
     // still gets an update every [interval].
     final fix = _pending ?? _latest;
-    if (id == null || fix == null || _sending) return;
+    if (_requestIds.isEmpty || fix == null || _sending) return;
     _sending = true;
     _pending = null;
     try {
-      await _tracking.updateLocation(id, fix);
+      if (_perRide) {
+        await _sendPerRide(fix);
+      } else {
+        await _tracking.updateDriverLocation(fix);
+      }
       _lastSent = DateTime.now();
     } on ServerException catch (e) {
-      if (RideTrackingErrorMessages.notActiveCodes.contains(e.code)) {
-        // Finished, cancelled or taken over elsewhere: nothing to share.
-        if (_requestId == id) stop();
+      if (!_perRide && _isMissingFunction(e)) {
+        // Older server: one call per ride until it's updated.
+        _perRide = true;
+        _pending ??= fix;
+      } else if (RideTrackingErrorMessages.notActiveCodes.contains(e.code)) {
+        // No ride in progress any more (finished, cancelled, taken over).
+        stop();
       } else {
         _pending ??= fix;
       }
@@ -128,4 +153,21 @@ class RideLocationReporter implements RideLocationSharing {
       _sending = false;
     }
   }
+
+  Future<void> _sendPerRide(RideFix fix) async {
+    for (final id in _requestIds.toList()) {
+      try {
+        await _tracking.updateLocation(id, fix);
+      } on ServerException catch (e) {
+        if (!RideTrackingErrorMessages.notActiveCodes.contains(e.code)) {
+          rethrow;
+        }
+        stopFor(id);
+      }
+    }
+  }
+
+  /// PostgREST answers 404 / `PGRST202` for an RPC that isn't deployed.
+  static bool _isMissingFunction(ServerException e) =>
+      e.data['code'] == 'PGRST202' || (e.statusCode == 404 && e.code == null);
 }

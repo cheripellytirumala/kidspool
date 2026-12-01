@@ -9,7 +9,17 @@ enum RideAlertKind {
   started,
 
   /// S20 · "Emma reached Lincoln Elementary ✅" → See ride summary.
-  arrived;
+  arrived,
+
+  /// Ride Partner: a member needs a ride → See request.
+  request,
+
+  /// Ride Partner: the member accepted the offer → See ride (Start ride).
+  driveBooked,
+
+  /// Ride Partner: the member cancelled, or chose someone else → See
+  /// details.
+  driveCancelled;
 
   /// `get_my_notifications().kind` → ride alert kind; null for notifications
   /// that aren't about a ride in progress (reviews, requests, offers…).
@@ -21,7 +31,11 @@ enum RideAlertKind {
     'offer_accepted' ||
     // Parent: a Ride Partner offered → See ride (accept / decline).
     'offer_received' => accepted,
-    'ride_started' || 'started' || 'picked_up' || 'ride_overdue' => started,
+    'ride_started' ||
+    'started' ||
+    'picked_up' ||
+    'driver_at_pickup' ||
+    'ride_overdue' => started,
     'school' ||
     'safe_zone' ||
     'checked_in' ||
@@ -31,6 +45,9 @@ enum RideAlertKind {
     'completed' ||
     'ride_completed' ||
     'ride_auto_ended' => arrived,
+    'ride_request' => request,
+    'drive_booked' => driveBooked,
+    'drive_cancelled' || 'offer_declined' => driveCancelled,
     _ => null,
   };
 }
