@@ -1,4 +1,4 @@
-/// User-facing text for the error codes returned by the KidPool Supabase
+/// User-facing text for the error codes returned by the RideHuddleAI Supabase
 /// RPCs and Edge Functions.
 abstract final class ApiErrorMessages {
   static const Map<String, String> _messages = {
@@ -17,8 +17,8 @@ abstract final class ApiErrorMessages {
     // Session / profile
     'not_authenticated': 'Your session has expired. Please sign in again.',
     'profile_not_found': 'We couldn’t find your profile. Please sign in again.',
-    'invalid_role': 'Choose what you want to do on KidsPool.',
-    'role_required': 'Tell us what you want to do on KidsPool first.',
+    'invalid_role': 'Choose what you want to do on RideHuddleAI.',
+    'role_required': 'Tell us what you want to do on RideHuddleAI first.',
     'not_a_parent': 'Only member accounts can do this.',
     'not_approved': 'Your ID is still being reviewed. We’ll let you know soon.',
     'school_required':

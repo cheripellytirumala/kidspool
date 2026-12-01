@@ -8,7 +8,7 @@ abstract final class ProfileAssets {
   /// Swap arrows on the ride-mode badge (16px).
   static const String swap16 = '$_icons/profile_swap_16.svg';
 
-  /// Swap arrows in the "How you use KidPool" row (22px).
+  /// Swap arrows in the "How you use RideHuddleAI" row (22px).
   static const String swap22 = '$_icons/profile_swap_22.svg';
 
   /// "Edit my details" pencil (18px).

@@ -29,11 +29,11 @@ Future<void> main() async {
   unawaited(sl<RideNotifications>().init(navigatorKey: rootNavigatorKey));
   // Keeps tabs and the Messages badge current while the app is open.
   LiveRefresh.instance.start();
-  runApp(const KidsPoolApp());
+  runApp(const RideHuddleApp());
 }
 
-class KidsPoolApp extends StatelessWidget {
-  const KidsPoolApp({super.key});
+class RideHuddleApp extends StatelessWidget {
+  const RideHuddleApp({super.key});
 
   @override
   Widget build(BuildContext context) {

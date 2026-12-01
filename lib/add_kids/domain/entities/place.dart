@@ -34,7 +34,7 @@ class Place {
     this.isSaved = false,
   });
 
-  /// Comes from KidPool's own list (schools / activities parents already
+  /// Comes from RideHuddleAI's own list (schools / activities parents already
   /// saved), not from Google.
   final bool isSaved;
 

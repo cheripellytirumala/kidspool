@@ -26,7 +26,7 @@ Future<void> openFeedback(BuildContext context) async {
   showAppSnack(
     context,
     sent
-        ? 'Thanks! Your feedback was sent to the KidsPool team.'
+        ? 'Thanks! Your feedback was sent to the RideHuddleAI team.'
         : 'Thanks! Your feedback was sent, but the attachments couldn’t be '
               'uploaded.',
   );
@@ -132,7 +132,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   String get _hint => switch (_kind) {
     FeedbackKind.problem =>
       'What happened, and what did you expect? Steps help us fix it.',
-    FeedbackKind.idea => 'What would make KidsPool better for you?',
+    FeedbackKind.idea => 'What would make RideHuddleAI better for you?',
     FeedbackKind.praise => 'What do you like?',
     FeedbackKind.other => 'Tell us more',
   };
@@ -181,7 +181,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                     children: [
                       Text(
                         'Problems, ideas and anything that would make rides easier. '
-                        'The KidsPool team reads every message.',
+                        'The RideHuddleAI team reads every message.',
                         style: AppTextStyles.body.copyWith(
                           color: AppColors.textSecondary,
                         ),
@@ -270,7 +270,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'How is KidsPool so far? (optional)',
+                        'How is RideHuddleAI so far? (optional)',
                         style: AppTextStyles.label,
                       ),
                       const SizedBox(height: 4),

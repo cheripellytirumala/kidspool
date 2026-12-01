@@ -35,7 +35,7 @@ abstract final class KidsApiConstants {
   static const String setMyKidActivities = 'set_my_kid_activities';
   static const String getMyKidActivities = 'get_my_kid_activities';
 
-  /// Schools KidPool already knows (`get_schools(search)`), searched before
+  /// Schools RideHuddleAI already knows (`get_schools(search)`), searched before
   /// Google so the small Google quota isn't needed.
   static const String getSchools = 'get_schools';
 

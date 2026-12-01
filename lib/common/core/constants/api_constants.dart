@@ -1,6 +1,6 @@
 /// Centralised, app-wide API constants.
 ///
-/// The backend is the KidPool Supabase project. Every call goes to one of:
+/// The backend is the RideHuddleAI Supabase project. Every call goes to one of:
 ///   * `rest/v1/rpc/<name>`   — Postgres functions (PostgREST RPC)
 ///   * `functions/v1/<name>`  — Edge Functions (multipart uploads, OTP)
 ///   * `auth/v1/...`          — Supabase Auth (session refresh)

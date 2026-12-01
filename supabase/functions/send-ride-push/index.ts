@@ -197,7 +197,7 @@ async function buildCopy(
     })
     .filter((name) => name.length > 0)
     .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
-  const kids = kidNames.length > 0 ? kidNames.join(" & ") : "your kids";
+  const kids = kidNames.length > 0 ? kidNames.join(" & ") : "your riders";
 
   const schoolName = (schoolRes.data as Row | null)?.name;
   const school = typeof schoolName === "string" && schoolName.trim() ? schoolName : "the drop-off";

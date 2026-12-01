@@ -756,10 +756,10 @@ enum ProfileField {
   street('Enter your street address', 'street address'),
   city('Enter your city', 'city'),
   state('Enter your state', 'state'),
-  role('Choose how you’ll use KidsPool', 'how you’ll use KidsPool'),
+  role('Choose how you’ll use RideHuddleAI', 'how you’ll use RideHuddleAI'),
   guardian(
-    'Confirm you’re a parent or guardian, 18 or older',
-    'parent or guardian box',
+    'Confirm you’re 18 or older',
+    '18 or older box',
   ),
   terms('Agree to the Terms and Privacy Policy', 'Terms box');
 

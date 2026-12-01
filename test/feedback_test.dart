@@ -229,7 +229,7 @@ void main() {
     expect(params['message'], 'Add a dark mode');
     expect(params['rating'], 5);
     expect(
-      find.text('Thanks! Your feedback was sent to the KidsPool team.'),
+      find.text('Thanks! Your feedback was sent to the RideHuddleAI team.'),
       findsOneWidget,
     );
     expect(send, findsNothing);

@@ -186,7 +186,7 @@ abstract final class RideTextStyles {
     letterSpacing: -0.19,
   );
 
-  /// Alert card meta — 14/18 SemiBold secondary ("KIDPOOL · now").
+  /// Alert card meta — 14/18 SemiBold secondary ("RIDEHUDDLEAI · now").
   static final TextStyle alertMeta = _s(
     14,
     18,

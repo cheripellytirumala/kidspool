@@ -40,7 +40,7 @@ abstract interface class KidsRemoteDataSource {
   /// The parent's activities from the server.
   Future<List<KidActivity>> getActivities();
 
-  /// Schools and activity places KidPool already knows matching [query]
+  /// Schools and activity places RideHuddleAI already knows matching [query]
   /// (all when empty). No Google call. Activities: empty list while that
   /// SQL isn't on the server.
   Future<List<Place>> searchSavedPlaces(PlaceKind kind, String query);

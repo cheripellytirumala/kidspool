@@ -39,7 +39,7 @@ class PlaceSearchProvider extends ChangeNotifier {
 
   bool _online = false;
 
-  /// The list shows KidPool's saved places (not Google's): offer "Search
+  /// The list shows RideHuddleAI's saved places (not Google's): offer "Search
   /// Google" in case the place isn't there yet.
   bool get canSearchGoogle =>
       !_online &&

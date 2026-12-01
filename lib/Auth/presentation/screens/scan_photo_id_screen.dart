@@ -190,7 +190,7 @@ class _ScanBodyState extends State<_ScanBody> {
               for (final line in const [
                 'Why: we confirm every member who drives has a valid '
                     'license, and that the name matches your profile.',
-                'Who sees it: only the KidsPool review team. Other members '
+                'Who sees it: only the RideHuddleAI review team. Other members '
                     'only see that you’re verified, never the photos.',
                 'How it’s stored: in private, access-controlled storage, '
                     'never shared or sold.',

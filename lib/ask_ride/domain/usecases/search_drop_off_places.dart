@@ -16,7 +16,7 @@ class SearchDropOffPlaces
 
   final PlacesRepository _places;
 
-  /// KidPool's own schools / activity places matching the text, searched
+  /// RideHuddleAI's own schools / activity places matching the text, searched
   /// before Google (the project's Google quota is small).
   final Future<List<SavedPlace>> Function(String query)? savedSearch;
 
@@ -29,7 +29,7 @@ class SearchDropOffPlaces
   ) async {
     final query = buildQuery(params.query);
     if (query.isEmpty) return const Right([]);
-    // KidPool's saved places first — no Google call.
+    // RideHuddleAI's saved places first — no Google call.
     final saved = savedSearch;
     if (saved != null && query.length >= 2) {
       try {

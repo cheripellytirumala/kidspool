@@ -68,7 +68,7 @@ class RideAlertCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'KIDPOOL · ${RideFormat.ago(alert.createdAt)}',
+                            'RIDEHUDDLEAI · ${RideFormat.ago(alert.createdAt)}',
                             style: RideTextStyles.alertMeta,
                           ),
                           Text(

@@ -680,7 +680,7 @@ void main() {
   });
 
   group('SearchDropOffPlaces', () {
-    test('KidPool places first: no Google call', () async {
+    test('RideHuddleAI places first: no Google call', () async {
       final places = _FakePlaces();
       final result = await SearchDropOffPlaces(
         places,

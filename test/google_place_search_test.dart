@@ -250,7 +250,7 @@ void main() {
   });
 
   group('SearchKidPlaces', () {
-    test('KidPool schools first: nearest first, no Google call', () async {
+    test('RideHuddleAI schools first: nearest first, no Google call', () async {
       final places = _FakePlacesRepository();
       final kids = _FakeKidsRepository()
         ..saved = const [
@@ -453,7 +453,7 @@ class _FakeKidsRepository implements KidsRepository {
   Future<Either<Failure, List<KidActivity>>> getActivities() async =>
       const Right([]);
 
-  /// Saved schools / activities KidPool already knows.
+  /// Saved schools / activities RideHuddleAI already knows.
   List<Place> saved = const [];
 
   @override

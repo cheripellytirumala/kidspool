@@ -189,7 +189,7 @@ class _GroupChatViewState extends State<_GroupChatView>
     showAppSnack(
       context,
       error ??
-          'Offer sent — waiting for ${parentName ?? 'the parent'} to '
+          'Offer sent — waiting for ${parentName ?? 'them'} to '
               'accept. We’ll let you know.',
     );
   }

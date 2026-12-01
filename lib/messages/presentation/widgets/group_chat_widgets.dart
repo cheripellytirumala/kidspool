@@ -430,19 +430,19 @@ class RideAskFooter extends StatelessWidget {
     RideAskStatus.taken when ask.isHelper && ask.awaitingParent =>
       'You offered to drive · waiting for the member to accept',
     RideAskStatus.taken when ask.isMine && ask.awaitingParent =>
-      '${ask.helperName ?? 'A parent'} offered to drive · '
+      '${ask.helperName ?? 'A member'} offered to drive · '
           'accept or decline in Messages',
     RideAskStatus.taken when ask.awaitingParent =>
-      '${ask.helperName ?? 'A parent'} offered to drive',
+      '${ask.helperName ?? 'A member'} offered to drive',
     RideAskStatus.taken when ask.isHelper && ask.rideStarted =>
       'You’re driving this ride · on the way',
     RideAskStatus.taken when ask.isHelper =>
       'You’re driving this ride · start it from Rides',
     RideAskStatus.taken when ask.isMine && ask.rideStarted =>
-      '${ask.helperName ?? 'A parent'} started the ride',
+      '${ask.helperName ?? 'A member'} started the ride',
     RideAskStatus.taken when ask.isMine =>
-      '${ask.helperName ?? 'A parent'} is driving · booked',
-    RideAskStatus.taken => '${ask.helperName ?? 'A parent'} is driving',
+      '${ask.helperName ?? 'A member'} is driving · booked',
+    RideAskStatus.taken => '${ask.helperName ?? 'A member'} is driving',
     RideAskStatus.cancelled => 'No longer needed',
     RideAskStatus.open when ask.isMine => 'Waiting for a member to help',
     RideAskStatus.open => null,

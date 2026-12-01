@@ -20,7 +20,7 @@ class SearchKidPlaces implements UseCase<List<Place>, SearchKidPlacesParams> {
 
   final PlacesRepository _places;
 
-  /// KidPool's own schools / activity places, searched before Google (the
+  /// RideHuddleAI's own schools / activity places, searched before Google (the
   /// project's Google quota is small).
   final KidsRepository? _saved;
 
@@ -37,7 +37,7 @@ class SearchKidPlaces implements UseCase<List<Place>, SearchKidPlacesParams> {
   Future<Either<Failure, List<Place>>> call(
     SearchKidPlacesParams params,
   ) async {
-    // 1. KidPool's own list first — no Google call.
+    // 1. RideHuddleAI's own list first — no Google call.
     final saved = _saved;
     if (!params.online && saved != null) {
       final found = (await saved.searchSavedPlaces(
@@ -179,7 +179,7 @@ class SearchKidPlacesParams extends Equatable {
     this.online = false,
   });
 
-  /// Skip KidPool's saved places and search Google ("Search Google").
+  /// Skip RideHuddleAI's saved places and search Google ("Search Google").
   final bool online;
 
   final PlaceKind kind;

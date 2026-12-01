@@ -459,7 +459,7 @@ class _AboutYouBodyState extends State<_AboutYouBody> {
               error: flow.errorFor(ProfileField.guardian) != null,
               child: AppCheckboxRow(
                 value: flow.isGuardian,
-                label: 'I’m a parent or legal guardian, 18 or older',
+                label: 'I’m 18 or older, and I only add people I’m responsible for or who agreed to it',
                 onChanged: flow.setGuardian,
               ),
             ),

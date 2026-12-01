@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/profile_styles.dart';
 
-/// Uppercase section title ("HOW YOU USE KIDPOOL", "YOUR KIDS", …) with an
+/// Uppercase section title ("HOW YOU USE RIDEHUDDLEAI", "YOUR KIDS", …) with an
 /// optional trailing action ("Manage").
 class ProfileSectionLabel extends StatelessWidget {
   const ProfileSectionLabel(this.text, {super.key, this.action});

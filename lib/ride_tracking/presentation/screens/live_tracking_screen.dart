@@ -164,7 +164,7 @@ class _LiveTrackingViewState extends State<_LiveTrackingView>
             'it before pick-up',
       'parent' when !t.isDriver => 'You cancelled it before pick-up',
       'parent' =>
-        '${t.parent?.firstName ?? 'The parent'} cancelled it '
+        '${t.parent?.firstName ?? 'The member'} cancelled it '
             'before pick-up',
       _ => 'It was cancelled before pick-up',
     };

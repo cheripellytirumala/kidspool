@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>KidsPool</string>
+	<string>RideHuddleAI</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>KidsPool</string>
+	<string>RideHuddleAI</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -26,7 +26,7 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>GMSApiKey</key>
 	<string>$(GOOGLE_MAPS_API_KEY)</string>
-	<key>KidpoolPlacesApiKey</key>
+	<key>RideHuddlePlacesApiKey</key>
 	<string>$(GOOGLE_PLACES_API_KEY)</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
@@ -48,19 +48,19 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>KidsPool uses the camera to photograph your driver's license, your profile photo and your child's school ID card.</string>
+	<string>RideHuddleAI uses the camera to photograph your driver's license, your profile photo and your child's school ID card.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
 	</array>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>KidsPool uses your location while you drive a ride, including in the background until drop-off, so the parent can see where the car is. It also uses your location to fill in your home address.</string>
+	<string>RideHuddleAI uses your location while you drive a ride, including in the background until drop-off, so the parent can see where the car is. It also uses your location to fill in your home address.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
-	<string>KidsPool uses your location while you drive a ride, including in the background until drop-off, so the parent can see where the car is.</string>
+	<string>RideHuddleAI uses your location while you drive a ride, including in the background until drop-off, so the parent can see where the car is.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>KidsPool uses your location to fill in your home address and, while you drive a ride, to show the parent where the car is (also in the background, until drop-off).</string>
+	<string>RideHuddleAI uses your location to fill in your home address and, while you drive a ride, to show the parent where the car is (also in the background, until drop-off).</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>KidsPool lets you choose photos of your license, yourself and your child from your library.</string>
+	<string>RideHuddleAI lets you choose photos of your license, yourself and your child from your library.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -153,7 +153,7 @@ Future<RideGroupTarget?> _findGroupForSchool(GetIt sl, String school) async {
   return null;
 }
 
-/// Schools and activity places KidPool already knows, as drop-offs.
+/// Schools and activity places RideHuddleAI already knows, as drop-offs.
 Future<List<SavedPlace>> _savedDropOffs(
   KidsRepository kids,
   String query,
