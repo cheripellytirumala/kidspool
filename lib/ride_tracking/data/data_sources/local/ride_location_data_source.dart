@@ -84,7 +84,7 @@ class RideLocationDataSourceImpl implements RideLocationDataSource {
           distanceFilter: RideTrackingApiConstants.locationDistanceFilterMeters,
           intervalDuration: RideTrackingApiConstants.locationInterval,
           foregroundNotificationConfig: const ForegroundNotificationConfig(
-            notificationTitle: 'KidsPool is sharing your location',
+            notificationTitle: 'RideHuddleAI is sharing your location',
             notificationText:
                 'Only during this ride, so the member can follow it. '
                 'Stops at drop-off.',

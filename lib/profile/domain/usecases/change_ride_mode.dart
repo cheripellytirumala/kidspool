@@ -5,7 +5,7 @@ import '../../../common/core/usecase/usecase.dart';
 import '../entities/ride_mode.dart';
 import '../repositories/profile_repository.dart';
 
-/// "How you use KidPool": get rides only, or get & give rides.
+/// "How you use RideHuddleAI": get rides only, or get & give rides.
 class ChangeRideMode implements UseCase<RideMode, RideMode> {
   const ChangeRideMode(this._repository);
 

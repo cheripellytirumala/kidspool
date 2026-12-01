@@ -34,7 +34,7 @@ Future<T?> _sheet<T>(BuildContext context, WidgetBuilder builder) {
   );
 }
 
-/// "How you use KidPool" picker. Returns the chosen mode.
+/// "How you use RideHuddleAI" picker. Returns the chosen mode.
 Future<RideMode?> showRideModeSheet(BuildContext context, RideMode current) {
   return _sheet<RideMode>(
     context,
@@ -42,7 +42,7 @@ Future<RideMode?> showRideModeSheet(BuildContext context, RideMode current) {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('How you use KidsPool', style: AppTextStyles.headingH3),
+        Text('How you use RideHuddleAI', style: AppTextStyles.headingH3),
         const SizedBox(height: 16),
         AppSelectCard(
           title: RideMode.both.title,

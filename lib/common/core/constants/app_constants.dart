@@ -1,6 +1,6 @@
 /// App-wide, non-network constants.
 abstract final class AppConstants {
-  static const String appName = 'KidsPool';
+  static const String appName = 'RideHuddleAI';
 
   /// Version reported to `check_app_version` (must look like `1.2.3`).
   static const String appVersionNumber = appDisplayVersion;
@@ -16,11 +16,11 @@ abstract final class AppConstants {
 
   /// Opened in-app from "I agree to the Terms and Privacy Policy".
   static const String termsUrl =
-      'https://nfcsolutionsindia.github.io/kidpool-web/terms';
+      'https://ridehuddleai.com/terms/';
   static const String privacyUrl =
-      'https://kidspool-legal.netlify.app/privacy/';
+      'https://ridehuddleai.com/privacy/';
 
-  /// Profile › Help & support: KidPool website (FAQ, safety, contact).
+  /// Profile › Help & support: RideHuddleAI website (FAQ, safety, contact).
   static const String supportUrl =
-      'https://nfcsolutionsindia.github.io/kidpool-web/';
+      'https://ridehuddleai.com/';
 }

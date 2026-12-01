@@ -1,12 +1,12 @@
-# Kid Pool: App Store and Google Play deployment
+# RideHuddleAI: App Store and Google Play deployment
 
 What you need in each store, plus the gaps in the app that will block review.
 The Android build and signing steps are in [../play_store_submission.md](../play_store_submission.md).
 
 | | iOS (App Store) | Android (Google Play) |
 |---|---|---|
-| App name | Kid Pool | Kid Pool |
-| Bundle ID / package | `com.nfc.kidpool` | `com.nfc.kidpool` |
+| App name | RideHuddleAI | RideHuddleAI |
+| Bundle ID / package | `com.nfc.kidpool` | `com.nfc.ridehuddleai` |
 | Version (pubspec `1.0.0+1`) | 1.0.0 (build 1) | versionName 1.0.0, versionCode 1 |
 | Minimum OS | iOS 15.5 | Android 7.0 (SDK 24), target SDK 36 |
 | Build command | `flutter build ipa --release` → Transporter / Xcode Organizer | `flutter build appbundle --release` |
@@ -32,7 +32,7 @@ those constants **before** building the release.
 
 Rules for these URLs: an **HTML page** on a public **https** URL that
 loads without a login. Play rejects PDFs, Google Docs and editable formats.
-Use the same app name as the store listing: **Kid Pool**.
+Use the same app name as the store listing: **RideHuddleAI**.
 
 ---
 
@@ -111,7 +111,7 @@ demo families.
 
 ## 4. App Store Connect
 
-- **App Information:** name *Kid Pool*, subtitle (≤ 30 characters), category
+- **App Information:** name *RideHuddleAI*, subtitle (≤ 30 characters), category
   **Navigation** or **Lifestyle**, age rating questionnaire. "Unrestricted
   web access" is No. User-generated content and location sharing are Yes,
   which will likely give a 12+ or 17+ rating.

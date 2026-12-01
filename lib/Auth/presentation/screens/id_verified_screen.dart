@@ -207,7 +207,7 @@ class _LicenseNotice extends StatelessWidget {
         error: true,
         text:
             'The date of birth on this license is under 18. Only adults '
-            'can give rides on KidsPool. If the date was read wrong, retake '
+            'can give rides on RideHuddleAI. If the date was read wrong, retake '
             'a sharp photo of the front.',
         action: 'Retake photos',
         onAction: () {

@@ -24,9 +24,9 @@ import UserNotifications
 
     // Lets Dart skip the map when no key is configured: creating a map view
     // without one makes the Google Maps SDK throw and crash the app.
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "KidpoolMaps") {
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RideHuddleMaps") {
       let channel = FlutterMethodChannel(
-        name: "kidpool/maps", binaryMessenger: registrar.messenger())
+        name: "ridehuddle/maps", binaryMessenger: registrar.messenger())
       channel.setMethodCallHandler { call, result in
         if call.method == "isConfigured" {
           result(AppDelegate.mapsApiKey != nil)
@@ -45,7 +45,7 @@ import UserNotifications
   static var mapsApiKey: String? { infoKey("GMSApiKey") }
 
   /// The Places search key, or nil to use [mapsApiKey].
-  static var placesApiKey: String? { infoKey("KidpoolPlacesApiKey") }
+  static var placesApiKey: String? { infoKey("RideHuddlePlacesApiKey") }
 
   private static func infoKey(_ name: String) -> String? {
     guard let key = Bundle.main.object(forInfoDictionaryKey: name) as? String

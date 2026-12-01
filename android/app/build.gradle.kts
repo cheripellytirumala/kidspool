@@ -35,7 +35,7 @@ if (file("google-services.json").exists()) {
 }
 
 android {
-    namespace = "com.nfc.kidpool"
+    namespace = "com.nfc.ridehuddleai"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -52,8 +52,8 @@ android {
 
     defaultConfig {
         // Play Store package name — permanent once the first release is uploaded.
-        // Matches the iOS bundle ID.
-        applicationId = "com.nfc.kidpool"
+        // Android only: iOS keeps its bundle ID com.nfc.kidpool.
+        applicationId = "com.nfc.ridehuddleai"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

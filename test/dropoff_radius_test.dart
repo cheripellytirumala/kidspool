@@ -154,7 +154,7 @@ void main() {
     expect(android.foregroundNotificationConfig?.setOngoing, isTrue);
     expect(
       android.foregroundNotificationConfig?.notificationTitle,
-      'KidsPool is sharing your location',
+      'RideHuddleAI is sharing your location',
     );
   });
 }

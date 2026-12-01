@@ -45,7 +45,7 @@ import '../widgets/my_car_row.dart';
 /// S18 · Profile.
 ///
 /// Figma 960:8073 ("S18 · Profile1") is the base layout: header, how you use
-/// KidPool, kids, driving, addresses, safety & log out. Tapping a kid opens
+/// RideHuddleAI, kids, driving, addresses, safety & log out. Tapping a kid opens
 /// it into the detailed card of Figma 961:7601 ("S18 · Profile") with its
 /// places; tapping the header again collapses it.
 ///
@@ -148,8 +148,8 @@ class _ProfileView extends StatelessWidget {
         onTap: () => actions.changeGender(overview.status.gender),
       ),
 
-      // How you use KidPool
-      const ProfileSectionLabel('How you use KidsPool'),
+      // How you use RideHuddleAI
+      const ProfileSectionLabel('How you use RideHuddleAI'),
       ProfileRow(
         background: AppColors.limeTint,
         icon: const AppIcon(ProfileAssets.swap22, size: 22),

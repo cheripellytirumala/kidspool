@@ -128,7 +128,7 @@ class ChatMoreButton extends StatelessWidget {
   }
 }
 
-/// Lime-soft "Keep chats in KidPool…" tip.
+/// Lime-soft "Keep chats in RideHuddleAI…" tip.
 class SafetyTip extends StatelessWidget {
   const SafetyTip({super.key});
 
@@ -146,7 +146,7 @@ class SafetyTip extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Keep chats in KidsPool. Addresses are shared only after a ride '
+              'Keep chats in RideHuddleAI. Addresses are shared only after a ride '
               'is booked.',
               style: MessagesStyles.labelS.copyWith(
                 color: AppColors.textPrimary,

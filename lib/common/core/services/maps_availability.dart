@@ -7,7 +7,7 @@ import 'package:flutter/services.dart';
 /// back to a map-less layout when it's `false`. Also `false` in widget tests,
 /// where the native side isn't present.
 abstract final class MapsAvailability {
-  static const MethodChannel _channel = MethodChannel('kidpool/maps');
+  static const MethodChannel _channel = MethodChannel('ridehuddle/maps');
   static Future<bool>? _configured;
 
   static Future<bool> isNativeMapConfigured() => _configured ??= _query();

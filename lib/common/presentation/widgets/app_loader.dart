@@ -4,7 +4,7 @@ import '../theme/app_assets.dart';
 import '../theme/app_colors.dart';
 import 'app_icon.dart';
 
-/// Activity indicator built from the app icon: the lime kidpool mark gently
+/// Activity indicator built from the app icon: the lime app mark gently
 /// pulses (scale + glow) while work is in progress.
 ///
 /// Use [AppLoader.glyph] inside small surfaces such as buttons, where only the

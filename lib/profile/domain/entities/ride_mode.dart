@@ -1,4 +1,4 @@
-/// How the parent uses KidPool ("I want to" on About you and Profile —
+/// How the parent uses RideHuddleAI ("I want to" on About you and Profile —
 /// the same names on both). Stored on the
 /// device under `AppConstants.cacheKeyRideRole` (`seeker` / `both`).
 enum RideMode {

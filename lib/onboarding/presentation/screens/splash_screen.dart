@@ -174,7 +174,7 @@ class _Logo extends StatelessWidget {
         child: OverflowBox(
           maxWidth: markSize * 1.3,
           maxHeight: markSize * 1.3,
-          child: AppLoader(size: markSize, semanticsLabel: 'Loading kidpool'),
+          child: AppLoader(size: markSize, semanticsLabel: 'Loading RideHuddleAI'),
         ),
       );
     }
@@ -194,13 +194,13 @@ class _Logo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'kidpool. Rides you can trust, from members you know.',
+      label: 'RideHuddleAI. Rides you can trust, from members you know.',
       excludeSemantics: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'kidpool',
+            'ridehuddleai',
             textAlign: TextAlign.center,
             style: AppTextStyles.displayL.copyWith(color: AppColors.textOnDark),
           ),

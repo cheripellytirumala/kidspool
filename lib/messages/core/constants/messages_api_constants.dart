@@ -1,6 +1,6 @@
 /// Supabase RPCs used by the Messages group (F24 / F24a / A7a / F19 / GC6).
 ///
-/// Ride RPCs are live (ported from the previous KidPool app). The chat RPCs
+/// Ride RPCs are live (ported from the previous RideHuddleAI app). The chat RPCs
 /// come from `docs/backend/2026-11-03_ride_messages.sql` and may not be on
 /// the server yet: see [chatMissing].
 abstract final class MessagesApiConstants {

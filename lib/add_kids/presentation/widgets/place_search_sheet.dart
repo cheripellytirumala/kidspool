@@ -115,7 +115,7 @@ class _PlaceSearchSheetState extends State<PlaceSearchSheet> {
                   itemCount: results.length + (search.canSearchGoogle ? 1 : 0),
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (_, i) => i == results.length
-                      // Results are from KidPool's list: the place may
+                      // Results are from RideHuddleAI's list: the place may
                       // still be new.
                       ? TextButton.icon(
                           onPressed: search.searchGoogle,

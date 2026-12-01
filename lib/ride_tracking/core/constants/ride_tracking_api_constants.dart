@@ -1,6 +1,6 @@
 /// Supabase RPCs owned by the RideTracking feature group (ride day).
 ///
-/// Ported from the previous KidPool app; same backend, same contracts.
+/// Ported from the previous RideHuddleAI app; same backend, same contracts.
 /// App-wide values (base URLs, headers, timeouts) stay in
 /// `lib/common/core/constants/api_constants.dart`.
 abstract final class RideTrackingApiConstants {

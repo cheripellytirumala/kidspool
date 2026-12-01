@@ -1,6 +1,6 @@
 import 'package:flutter/painting.dart';
 
-/// Color tokens from the KidPool Figma design system — "S · Easy flow
+/// Color tokens from the RideHuddleAI Figma design system — "S · Easy flow
 /// (Kumar, Oct 26)" section.
 abstract final class AppColors {
   // Brand
