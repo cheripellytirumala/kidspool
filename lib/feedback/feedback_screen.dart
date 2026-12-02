@@ -315,7 +315,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                       Text(
                         'We include the app version and your phone’s system version '
                         'so we can fix problems faster. To report a person, use '
-                        'Report in their chat or family card.',
+                        'Report in their chat or profile card.',
                         style: AppTextStyles.caption.copyWith(
                           color: AppColors.textSecondary,
                         ),

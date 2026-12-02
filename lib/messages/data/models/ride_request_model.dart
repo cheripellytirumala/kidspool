@@ -2,6 +2,8 @@ import '../../../common/core/utils/json_parser.dart';
 import '../../core/utils/messages_format.dart';
 import '../../domain/entities/chat_person.dart';
 import '../../domain/entities/ride_request.dart';
+import '../../../ride_tracking/domain/entities/ride_tracking.dart'
+    show GeoPoint;
 
 /// JSON → [RideRequest] for the ride RPCs (shapes from the live
 /// `ride_request_json`, `driver_request_json` and `driver_card_json`).
@@ -34,6 +36,7 @@ abstract final class RideRequestModel {
       note: _text(json['note']),
       needsBooster: json.readBool('needsBooster') ?? false,
       needsCarSeat: _anyCarSeat(json),
+      route: _route(json, mine: true),
     );
   }
 
@@ -80,7 +83,40 @@ abstract final class RideRequestModel {
       needsBooster: json.readBool('needsBooster') ?? false,
       needsCarSeat: _anyCarSeat(json),
       youAreBusy: json.readBool('youAreBusy') ?? false,
+      route: _route(json),
     );
+  }
+
+  /// `pickupAddress`, `dropoff` (else `school`), `yourHome` and distances.
+  /// [mine]: `ride_request_json`, where `distanceMiles` is the trip.
+  static RequestRoute _route(Map<String, dynamic> json, {bool mine = false}) {
+    final pickup = _map(json['pickupAddress']);
+    final dropoff = _map(json['dropoff']);
+    final place = dropoff.isNotEmpty ? dropoff : _map(json['school']);
+    return RequestRoute(
+      pickupAddress: _address(pickup),
+      pickup: _point(pickup),
+      dropoffAddress: _address(place),
+      dropoff: _point(place),
+      home: _point(_map(json['yourHome'])),
+      dropoffFromYouMiles: json.readDouble('dropoffFromYouMiles'),
+      tripMiles:
+          json.readDouble('tripMiles') ??
+          (mine ? json.readDouble('distanceMiles') : null),
+    );
+  }
+
+  /// "Road Number 36, Hyderabad" — null without a street (city only).
+  static String? _address(Map<String, dynamic> a) {
+    final line1 = _text(a['addressLine1']);
+    if (line1 == null) return null;
+    return [line1, ?_text(a['addressLine2']), ?_text(a['city'])].join(', ');
+  }
+
+  static GeoPoint? _point(Map<String, dynamic> a) {
+    final lat = a.readDouble('latitude');
+    final lng = a.readDouble('longitude');
+    return lat == null || lng == null ? null : GeoPoint(lat, lng);
   }
 
   /// `get_ride_request.offers[]`; rows without an id or driver are skipped.

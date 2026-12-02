@@ -49,7 +49,11 @@ class TripRidersStrip extends StatefulWidget {
     required this.onSelect,
     this.onDark = true,
     this.inset = 16,
+    this.opensDetails = false,
   });
+
+  /// Tapping a card also opens that rider's details (live screen).
+  final bool opensDetails;
 
   /// Side padding of the cards (the caption gets 8 more).
   final double inset;
@@ -62,7 +66,8 @@ class TripRidersStrip extends StatefulWidget {
   /// Over the dark live header (white text) or on a white screen.
   final bool onDark;
 
-  static const double cardWidth = 172;
+  static const double cardWidth = 212;
+  static const double cardHeight = 92;
   static const double gap = 8;
 
   @override
@@ -180,8 +185,8 @@ class _TripRidersStripState extends State<TripRidersStrip> {
         ),
         const SizedBox(height: 6),
         SizedBox(
-          // 74 card + room for its shadow.
-          height: 90,
+          // The card + room for its shadow.
+          height: TripRidersStrip.cardHeight + 16,
           child: ListView.separated(
             controller: _scroll,
             scrollDirection: Axis.horizontal,
@@ -195,6 +200,7 @@ class _TripRidersStripState extends State<TripRidersStrip> {
                 number: i + 1,
                 rider: r,
                 selected: r.requestId == widget.selectedId,
+                opensDetails: widget.opensDetails,
                 onTap: () => widget.onSelect(r.requestId),
               );
             },
@@ -211,12 +217,26 @@ class _RiderCard extends StatelessWidget {
     required this.rider,
     required this.selected,
     required this.onTap,
+    required this.opensDetails,
   });
 
   final int number;
   final RideTracking rider;
   final bool selected;
   final VoidCallback onTap;
+
+  /// Tapping opens the rider's details (a chevron hints at it).
+  final bool opensDetails;
+
+  /// "6 min" while driving to this rider's next stop; empty otherwise.
+  String get _eta => switch (rider.tripState) {
+    TripRiderState.headingThere || TripRiderState.onBoard => switch (rider
+        .minutesToGo()) {
+      final m? => RideFormat.minutes(m),
+      null => '',
+    },
+    _ => '',
+  };
 
   (String, Color) get _status => switch (rider.tripState) {
     TripRiderState.waiting => (
@@ -236,26 +256,32 @@ class _RiderCard extends StatelessWidget {
         rider.tripState == TripRiderState.droppedOff ||
         rider.tripState == TripRiderState.closed;
     final (status, statusColor) = _status;
-    final radius = BorderRadius.circular(20);
+    final eta = _eta;
+    final radius = BorderRadius.circular(22);
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Rider $number, ${rider.tripRiderName}, $status',
+      label:
+          'Rider $number, ${rider.tripRiderName}, $status'
+          '${eta.isEmpty ? '' : ', $eta to go'}'
+          '${opensDetails ? '. Opens details' : ''}',
       excludeSemantics: true,
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 200),
         opacity: done && !selected ? 0.6 : 1,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
           width: TripRidersStrip.cardWidth,
+          height: TripRidersStrip.cardHeight,
           decoration: BoxDecoration(
             color: selected ? AppColors.limeTint : AppColors.screen,
             borderRadius: radius,
             border: Border.all(
-              color: selected ? AppColors.ink : Colors.transparent,
-              width: 2,
+              color: selected ? AppColors.ink : AppColors.borderSubtle,
+              width: selected ? 2 : 1,
             ),
-            boxShadow: RideShadows.float,
+            boxShadow: selected ? RideShadows.float : null,
           ),
           child: Material(
             type: MaterialType.transparency,
@@ -263,48 +289,52 @@ class _RiderCard extends StatelessWidget {
               onTap: onTap,
               borderRadius: radius,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
-                child: Row(
+                padding: const EdgeInsets.fromLTRB(12, 11, 10, 11),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _Badge(number: number, color: color, done: done),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            rider.tripRiderName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: RideTextStyles.labelL,
-                          ),
-                          const SizedBox(height: 2),
-                          Row(
+                    Row(
+                      children: [
+                        _Badge(number: number, color: color, done: done),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: statusColor,
-                                  shape: BoxShape.circle,
-                                ),
+                              Text(
+                                rider.tripRiderName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: RideTextStyles.labelL,
                               ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  status,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: RideTextStyles.labelS.copyWith(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
+                              Text(
+                                'to ${rider.destination.label}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: RideTextStyles.bodyS,
                               ),
                             ],
                           ),
+                        ),
+                        if (opensDetails)
+                          const Icon(
+                            Icons.keyboard_arrow_up_rounded,
+                            size: 22,
+                            color: AppColors.textSecondary,
+                          ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: _StatusChip(text: status, color: statusColor),
+                        ),
+                        if (eta.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Text(eta, maxLines: 1, style: RideTextStyles.labelM),
                         ],
-                      ),
+                      ],
                     ),
                   ],
                 ),
@@ -312,6 +342,44 @@ class _RiderCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// "● On board" on a soft tint of its colour.
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.text, required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: RideTextStyles.labelS.copyWith(color: AppColors.ink),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -328,8 +396,8 @@ class _Badge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 40,
-      height: 40,
+      width: 36,
+      height: 36,
       decoration: BoxDecoration(
         color: done ? AppColors.surface : color,
         shape: BoxShape.circle,

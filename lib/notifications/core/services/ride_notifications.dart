@@ -125,11 +125,17 @@ class RideNotifications implements RideAlertNotifier {
   /// that hasn't started: scheduled for 30 min before the pick-up (or right
   /// away, once, when that time has already passed), and cancelled for
   /// drives that started, were cancelled or are gone.
+  ///
+  /// With FCM active the server sends this reminder (`drive_reminder`, to
+  /// both sides) — any local ones are cancelled instead.
   Future<void> syncDriveReminders(
     List<DriveReminder> drives, {
     DateTime? now,
   }) async {
     if (!_ready) return;
+    if (pushActive && drives.isNotEmpty) {
+      return syncDriveReminders(const [], now: now);
+    }
     final at = now ?? DateTime.now();
     final previous = _prefs.getStringList(_remindersKey) ?? const [];
     final shownNow = {...?_prefs.getStringList(_shownNowKey)};
@@ -184,9 +190,17 @@ class RideNotifications implements RideAlertNotifier {
     }
   }
 
+  /// FCM delivers ride events to this device: its token is registered
+  /// with the server (`send_push` pushes every event to it).
+  bool get pushActive => _registeredToken != null;
+
+  /// A ride event found by the in-app feed check. With FCM active the push
+  /// already put it in the tray (app closed) or the in-app banner shows it
+  /// (app open), so no second, local system notification. Without FCM
+  /// (no Firebase config, iOS not set up yet) the local one stands in.
   @override
   Future<void> show(RideAlert alert) async {
-    if (!_ready) return;
+    if (!_ready || pushActive) return;
     await _local.showRideAlert(alert);
   }
 

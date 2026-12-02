@@ -50,7 +50,7 @@ class GroupMemberTile extends StatelessWidget {
                 Text(
                   member.kids.isEmpty
                       ? 'Member'
-                      : 'Family of ${MessagesFormat.names(member.kids)}',
+                      : 'Riders: ${MessagesFormat.names(member.kids)}',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: MessagesStyles.meta,
@@ -203,8 +203,8 @@ class _AddParentsSheetState extends State<AddParentsSheet> {
               const SizedBox(height: 4),
               Text(
                 slots == 1
-                    ? 'You can add 1 more family.'
-                    : 'You can add $slots more families.',
+                    ? 'You can add 1 more member.'
+                    : 'You can add $slots more members.',
                 style: AppTextStyles.body,
               ),
               const SizedBox(height: 12),
@@ -327,7 +327,7 @@ class _CandidateRow extends StatelessWidget {
                           ),
                           if (candidate.kids.isNotEmpty)
                             Text(
-                              'Family of '
+                              'Riders: '
                               '${MessagesFormat.names(candidate.kids)}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,

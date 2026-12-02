@@ -374,7 +374,7 @@ void main() {
       await _register(FakeMessagesRepository());
       await _pump(tester, const RidesScreen(), size: size);
       expect(find.text('Your rides'), findsOneWidget);
-      expect(find.text('Available to help families near you'), findsOneWidget);
+      expect(find.text('Available to help members near you'), findsOneWidget);
       expect(find.text('View request'), findsOneWidget);
       expect(find.textContaining('Rachel'), findsWidgets);
 

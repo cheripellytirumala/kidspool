@@ -68,7 +68,7 @@ class AskRideProvider extends ChangeNotifier {
 
   /// A place picked with "Search location" is kept as one of the selected
   /// kids' places, so it is listed under "Drop off at" next time and
-  /// "Families near you" shows it (with the families going there). The
+  /// "Members near you" shows it (with the families going there). The
   /// ride then uses the stored place, so it shows as picked in the list.
   Future<void> rememberSearchedPlace(SavedPlace place) async {
     final remember = _rememberPlace;

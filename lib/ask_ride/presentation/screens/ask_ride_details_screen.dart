@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../add_kids/presentation/screens/where_kids_go_screen.dart'
     show WhereKidsGoArgs;
 import '../../../add_kids/presentation/providers/kids_provider.dart';
+import '../../../home/data/data_sources/remote/ride_invites.dart';
 import '../../../home/presentation/screens/families_near_you_screen.dart';
 import '../../../common/core/di/injection_container.dart';
 import '../../../common/core/router/app_routes.dart';
@@ -40,7 +41,11 @@ import '../../../common/presentation/theme/app_system_ui.dart';
 /// seat and a note. The draft lives in the singleton [AskRideProvider].
 /// Route arguments for Ask for a ride.
 class AskRideArgs {
-  const AskRideArgs({this.fromChat = false, this.groupId});
+  const AskRideArgs({this.fromChat = false, this.groupId, this.inviteId});
+
+  /// With [fromChat]: the other member of that chat, the only one the new
+  /// ride is sent to.
+  final String? inviteId;
 
   /// Opened from a group chat: Next posts the ride there as a card (the
   /// request is created when a driver taps "I can help") and pops `true`.
@@ -48,7 +53,7 @@ class AskRideArgs {
 
   /// Opened with "+ Ride" from a chat: once the ride is created the screen
   /// pops back to the chat with the ride as a message ([String]) instead of
-  /// going on to Families near you.
+  /// going on to Members near you.
   final bool fromChat;
 }
 
@@ -390,6 +395,17 @@ class _Form extends StatelessWidget {
     final error = await provider.submit();
     if (!context.mounted) return;
     if (error != null) return showAppSnack(context, error);
+    // The ride goes only to the member of this chat.
+    final inviteId = args.inviteId;
+    if (inviteId != null && inviteId.isNotEmpty) {
+      final inviteError = await inviteToRideRequest(
+        sl(),
+        provider.createdRequestIds,
+        [inviteId],
+      );
+      if (!context.mounted) return;
+      if (inviteError != null) showAppSnack(context, inviteError);
+    }
     // Back to the chat, which posts the ride; start fresh next time.
     final message = provider.chatMessage;
     provider.reset();

@@ -17,7 +17,7 @@ void main() {
         onGenerateRoute: page,
       ),
     );
-    // Home → Ask for a ride → Families near you
+    // Home → Ask for a ride → Members near you
     navigator.currentState!
       ..pushNamed(AppRoutes.askRide)
       ..pushNamed(AppRoutes.familiesNearYou);

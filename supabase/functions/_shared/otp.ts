@@ -10,8 +10,23 @@ const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 
-export const isDemoMode = () =>
-  (Deno.env.get("OTP_DEMO_MODE") ?? "false").toLowerCase() === "true";
+// Test mode: no SMS, and request-otp returns the code to the app.
+// On when public.app_settings.otp_sms_enabled = 0, or the OTP_DEMO_MODE
+// secret is "true". A missing row or failed read means live SMS, so an
+// outage never starts handing codes out.
+export const isDemoMode = async (): Promise<boolean> => {
+  if ((Deno.env.get("OTP_DEMO_MODE") ?? "false").toLowerCase() === "true") return true;
+  const { data, error } = await adminClient()
+    .from("app_settings")
+    .select("value")
+    .eq("key", "otp_sms_enabled")
+    .maybeSingle();
+  if (error) {
+    console.error("otp_sms_enabled read failed, sending SMS", error.message);
+    return false;
+  }
+  return data != null && Number(data.value) === 0;
+};
 
 // Admin client: bypasses RLS. Never exposed to the app.
 export const adminClient = () =>
@@ -94,8 +109,48 @@ export const randomPassword = (): string => {
   return btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, "").slice(0, 40) + "Aa1!";
 };
 
-// Placeholder for the real SMS sender (MSG91 / Twilio …) — configured later.
-// Returns false when no sender is configured.
-export const sendSms = async (_phone: string, _otp: string): Promise<boolean> => {
-  return false;
+// SMS via the Telnyx Messages API (https://developers.telnyx.com/api/messaging/send-message).
+// Secrets:
+//   TELNYX_API_KEY               required
+//   TELNYX_FROM_NUMBER           E.164 number on the messaging profile, or an
+//                                alphanumeric sender ID where the country allows it
+//   TELNYX_MESSAGING_PROFILE_ID  optional; lets Telnyx pick a number from the
+//                                profile's pool (needed when FROM is not set)
+// "not_configured" = secrets missing; "failed" = Telnyx rejected or was unreachable.
+export type SmsResult = "sent" | "not_configured" | "failed";
+
+const TELNYX_MESSAGES_URL = "https://api.telnyx.com/v2/messages";
+
+export const sendSms = async (phone: string, otp: string): Promise<SmsResult> => {
+  const apiKey = Deno.env.get("TELNYX_API_KEY");
+  const from = Deno.env.get("TELNYX_FROM_NUMBER");
+  const profileId = Deno.env.get("TELNYX_MESSAGING_PROFILE_ID");
+  if (!apiKey || (!from && !profileId)) return "not_configured";
+
+  const minutes = Math.round(OTP_TTL_SECONDS / 60);
+  const payload: Record<string, string> = {
+    to: phone,
+    text: `${otp} is your RideHuddleAI verification code. It expires in ${minutes} minutes. Do not share it with anyone.`,
+  };
+  if (from) payload.from = from;
+  if (profileId) payload.messaging_profile_id = profileId;
+
+  try {
+    const res = await fetch(TELNYX_MESSAGES_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) {
+      // Log Telnyx's error codes/details, never the OTP itself.
+      const detail = await res.text().catch(() => "");
+      console.error(`telnyx send failed: ${res.status} ${detail.slice(0, 500)}`);
+      return "failed";
+    }
+    return "sent";
+  } catch (e) {
+    console.error("telnyx send error", e instanceof Error ? e.message : e);
+    return "failed";
+  }
 };

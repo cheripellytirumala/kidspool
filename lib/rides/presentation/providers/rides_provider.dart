@@ -51,7 +51,7 @@ class RidesProvider extends ChangeNotifier {
 
   RidesTab get tab => _tab;
 
-  /// "Available to help families near you" (get & give rides).
+  /// "Available to help members near you" (get & give rides).
   bool get available => _available;
   bool get isLoading => _loading && !_tabs[_tab]!.loaded;
 

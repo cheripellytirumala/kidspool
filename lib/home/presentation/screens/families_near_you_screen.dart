@@ -31,7 +31,7 @@ import '../../../safety/domain/safety_entities.dart';
 import '../../../safety/presentation/widgets/report_block_sheet.dart';
 import '../../../common/presentation/theme/app_system_ui.dart';
 
-/// F14 · Families near you.
+/// F14 · Members near you.
 ///
 /// * Browse (Figma 1018:11305): place switch + family list. Tapping a family
 ///   opens the "Send Message" sheet for that family only.
@@ -110,13 +110,13 @@ class _FamiliesView extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                       children: [
                         Text(
-                          'Families near you',
+                          'Members near you',
                           style: AppTextStyles.displayL,
                         ),
                         const SizedBox(height: 4),
                         Text(
                           picking
-                              ? 'Pick the families for your group'
+                              ? 'Pick the members for your group'
                               : 'Going to the same places as your members',
                           style: HomeTextStyles.bodyM,
                         ),
@@ -166,7 +166,7 @@ class _FamiliesView extends StatelessWidget {
                             ],
                             const SizedBox(height: 16),
                             Text(
-                              'OR SAY HI TO A FAMILY',
+                              'OR SAY HI TO A MEMBER',
                               style: HomeTextStyles.labelM.copyWith(
                                 color: AppColors.textSecondary,
                               ),
@@ -284,8 +284,8 @@ class _FamiliesView extends StatelessWidget {
       context,
       title: 'Start a group',
       message: count == 1
-          ? 'You and 1 family will share a group chat.'
-          : 'You and $count families will share a group chat.',
+          ? 'You and 1 member will share a group chat.'
+          : 'You and $count members will share a group chat.',
       confirm: 'Start group',
       initial: provider.suggestedGroupName,
     );

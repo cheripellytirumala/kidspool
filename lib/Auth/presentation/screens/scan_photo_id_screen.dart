@@ -284,10 +284,10 @@ class _ScanBodyState extends State<_ScanBody> {
                                   const SizedBox(height: 8),
                                   Text(
                                     idTypes.length > 1
-                                        ? 'We check your ID so families know who '
+                                        ? 'We check your ID so members know who '
                                               'they’re riding with.'
                                         : 'Every member who drives is checked, so '
-                                              'families know their driver is licensed.',
+                                              'members know their driver is licensed.',
                                     style: AppTextStyles.label.copyWith(
                                       color: AppColors.textOnDark,
                                     ),

@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "526417014929",
+    "project_id": "carpool-fe0b8",
+    "storage_bucket": "carpool-fe0b8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:526417014929:android:9b0e75b5205eec9a350f30",
+        "android_client_info": {
+          "package_name": "com.example.kidpool"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "REMOVED_GOOGLE_API_KEY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:526417014929:android:d760ecc94b9a1af0350f30",
+        "android_client_info": {
+          "package_name": "com.nfc.ridehuddleai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "REMOVED_GOOGLE_API_KEY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:526417014929:android:0f57c7c8c0f29f80350f30",
+        "android_client_info": {
+          "package_name": "com.nfcsolutionsusa.carpool"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "REMOVED_GOOGLE_API_KEY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

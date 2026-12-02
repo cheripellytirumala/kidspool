@@ -29,7 +29,11 @@ class LiveTrackingSheet extends StatelessWidget {
     this.metersToDropoff,
     this.onCancel,
     this.cancelling = false,
+    this.header,
   });
+
+  /// Shown under the drag handle (the rider, in the trip details sheet).
+  final Widget? header;
 
   /// Shown as "Cancel ride" while the ride may be cancelled (started, not
   /// picked up yet).
@@ -71,14 +75,15 @@ class LiveTrackingSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+          if (header case final h?) ...[h, const SizedBox(height: 16)],
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: _Eta(tracking: tracking)),
+                Expanded(child: RideEta(tracking: tracking)),
                 const SizedBox(width: 16),
-                Expanded(child: _Route(tracking: tracking)),
+                Expanded(child: RideRoute(tracking: tracking)),
               ],
             ),
           ),
@@ -89,7 +94,11 @@ class LiveTrackingSheet extends StatelessWidget {
             RideOverdueBanner(tracking: tracking),
             const SizedBox(height: 12),
           ],
-          _PersonRow(tracking: tracking, onMessage: onMessage, onCall: onCall),
+          RidePersonRow(
+            tracking: tracking,
+            onMessage: onMessage,
+            onCall: onCall,
+          ),
           if (!tracking.isDriver && DriverCarCard.hasInfo(tracking.driver)) ...[
             const SizedBox(height: 12),
             DriverCarCard(driver: tracking.driver!),
@@ -105,7 +114,7 @@ class LiveTrackingSheet extends StatelessWidget {
             const SizedBox(height: 16),
             if (action == DriverRideAction.complete && !canDropOff) ...[
               Text(
-                _dropoffHint(metersToDropoff),
+                dropoffHint(metersToDropoff),
                 textAlign: TextAlign.center,
                 style: RideTextStyles.labelS,
               ),
@@ -123,7 +132,7 @@ class LiveTrackingSheet extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: AppButton(
-                    label: _actionLabel(action, tracking),
+                    label: actionLabel(action, tracking),
                     isLoading: busyAction != null,
                     onPressed: onDriverAction,
                   ),
@@ -143,7 +152,7 @@ class LiveTrackingSheet extends StatelessWidget {
   }
 
   /// "Drops off automatically within 100 m · 350 m to go".
-  static String _dropoffHint(double? meters) {
+  static String dropoffHint(double? meters) {
     final radius = RideTrackingApiConstants.dropoffRadiusMeters.round();
     final left = meters == null
         ? ''
@@ -153,7 +162,7 @@ class LiveTrackingSheet extends StatelessWidget {
     return 'Drops off automatically within $radius m$left';
   }
 
-  static String _actionLabel(DriverRideAction action, RideTracking t) =>
+  static String actionLabel(DriverRideAction action, RideTracking t) =>
       switch (action) {
         DriverRideAction.start => 'Start ride',
         DriverRideAction.pickedUp => 'Picked up',
@@ -161,8 +170,8 @@ class LiveTrackingSheet extends StatelessWidget {
       };
 }
 
-class _Eta extends StatelessWidget {
-  const _Eta({required this.tracking});
+class RideEta extends StatelessWidget {
+  const RideEta({super.key, required this.tracking});
 
   final RideTracking tracking;
 
@@ -194,8 +203,8 @@ class _Eta extends StatelessWidget {
   }
 }
 
-class _Route extends StatelessWidget {
-  const _Route({required this.tracking});
+class RideRoute extends StatelessWidget {
+  const RideRoute({super.key, required this.tracking});
 
   final RideTracking tracking;
 
@@ -378,8 +387,9 @@ class _Stat extends StatelessWidget {
   }
 }
 
-class _PersonRow extends StatelessWidget {
-  const _PersonRow({
+class RidePersonRow extends StatelessWidget {
+  const RidePersonRow({
+    super.key,
     required this.tracking,
     required this.onMessage,
     required this.onCall,
@@ -396,7 +406,7 @@ class _PersonRow extends StatelessWidget {
     final person = t.isDriver ? t.parent : t.driver;
     final name = person?.name ?? (t.isDriver ? 'Member' : 'Ride Partner');
     final subtitle = t.isDriver
-        ? 'Family of ${RideFormat.names(t.kidNames, fallback: 'the members')}'
+        ? 'Riders: ${RideFormat.names(t.kidNames, fallback: 'the members')}'
         : person?.vehicleLine ?? 'Ride Partner';
     return Padding(
       padding: const EdgeInsets.only(left: 4),

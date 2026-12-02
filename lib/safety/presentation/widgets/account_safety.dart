@@ -36,7 +36,7 @@ Future<void> showBlockedPeopleSheet(BuildContext context) {
                 Text('Blocked people', style: AppTextStyles.headingH3),
                 const SizedBox(height: 4),
                 Text(
-                  'You don’t see their messages or family card.',
+                  'You don’t see their messages or profile card.',
                   style: AppTextStyles.body.copyWith(
                     color: AppColors.textSecondary,
                   ),

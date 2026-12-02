@@ -29,5 +29,6 @@ abstract interface class HomeRepository {
   Future<Either<Failure, FamiliesNearMe>> getFamiliesNearMe({
     String? schoolId,
     double? radiusMiles,
+    RidePickup? pickup,
   });
 }

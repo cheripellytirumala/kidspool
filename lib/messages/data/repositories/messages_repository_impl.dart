@@ -319,7 +319,7 @@ class MessagesRepositoryImpl implements MessagesRepository {
     if (memberIds.isEmpty) {
       return Future.value(
         const Left(
-          ServerFailure('Pick at least one family.', code: 'invalid_field'),
+          ServerFailure('Pick at least one member.', code: 'invalid_field'),
         ),
       );
     }
@@ -327,7 +327,7 @@ class MessagesRepositoryImpl implements MessagesRepository {
       return Future.value(
         const Left(
           ServerFailure(
-            'Groups can have up to 8 families.',
+            'Groups can have up to 8 members.',
             code: 'group_full',
           ),
         ),

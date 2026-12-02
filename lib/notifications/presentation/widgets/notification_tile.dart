@@ -95,6 +95,8 @@ class _Leading extends StatelessWidget {
     NotificationKind.pickedUp ||
     NotificationKind.rideArrived ||
     NotificationKind.rideOverdue ||
+    NotificationKind.driverNear ||
+    NotificationKind.almostThere ||
     NotificationKind.rideAutoEnded => NotificationsAssets.pin,
     NotificationKind.rideCancelled ||
     NotificationKind.driveCancelled => NotificationsAssets.bell,

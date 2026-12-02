@@ -15,6 +15,7 @@ import '../../core/utils/messages_format.dart';
 import '../../domain/entities/ride_request.dart';
 import '../providers/ride_group_info_provider.dart';
 import '../widgets/messages_common.dart';
+import '../widgets/request_route_card.dart';
 
 /// GC6 · Group info & members, for one ride chat. Reads [RideChatArgs].
 class RideGroupInfoScreen extends StatelessWidget {
@@ -113,6 +114,16 @@ class _GroupInfoView extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     _RideRow(ride: ride),
+                    // The whole trip: map, both addresses, distances.
+                    if (ride.route case final route?) ...[
+                      const SizedBox(height: 12),
+                      RequestRouteCard(
+                        route: route,
+                        pickupLabel: ride.pickupLabel,
+                        dropoffLabel: ride.destinationName,
+                        toPickupMiles: ride.isMine ? null : ride.distanceMiles,
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     // GC6: section label sits 6px under the row above.
                     Padding(

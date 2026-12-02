@@ -16,6 +16,8 @@ import '../../presentation/providers/families_near_you_provider.dart';
 import '../../presentation/providers/home_provider.dart';
 import '../../../ask_ride/domain/entities/ride_schedule.dart';
 import '../../../ask_ride/presentation/providers/ask_ride_provider.dart';
+import '../../../ask_ride/domain/entities/saved_place.dart';
+import '../../domain/entities/family.dart';
 import '../../domain/entities/ride_summary.dart';
 import '../../domain/entities/kid_place.dart';
 import '../../../add_kids/data/data_sources/local/kid_activities_store.dart';
@@ -75,7 +77,7 @@ void registerHomeDependencies(GetIt sl) {
         ]),
       ),
     )
-    // Per-screen state: fresh for every "Families near you" visit.
+    // Per-screen state: fresh for every "Members near you" visit.
     ..registerFactory<FamiliesNearYouProvider>(
       () => FamiliesNearYouProvider(
         getFamiliesNearMe: sl(),
@@ -88,6 +90,7 @@ void registerHomeDependencies(GetIt sl) {
         createRideGroup: sl(),
         sendGroupMessage: sl(),
         createRide: () => sl<AskRideProvider>().submit(),
+        ridePickup: () => _ridePickup(sl<AskRideProvider>()),
         rideMessage: () => sl<AskRideProvider>().chatMessage,
         askInGroup: (groupId) => sl<AskRideProvider>().askInGroup(groupId),
         getMyRideGroups: sl(),
@@ -140,4 +143,24 @@ RideSummary? _askRideSummary(AskRideProvider askRide) {
         : short(draft.dropOff?.name),
     schedule: schedule,
   );
+}
+
+/// The pick-up of the ride being asked for: its coordinates, else the saved
+/// home address (the server looks it up); null when not chosen yet.
+RidePickup? _ridePickup(AskRideProvider ask) {
+  final place = ask.draft.pickup;
+  if (place == null) return null;
+  if (place.hasCoordinates) {
+    return (
+      latitude: place.latitude,
+      longitude: place.longitude,
+      addressId: null,
+    );
+  }
+  final isAddress =
+      place.kind == PlaceKind.home &&
+      RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(place.id);
+  return isAddress
+      ? (latitude: null, longitude: null, addressId: place.id)
+      : null;
 }

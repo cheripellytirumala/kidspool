@@ -2,7 +2,7 @@ import '../../../../common/core/error/error_handler.dart';
 import '../../../../common/core/network/api_client.dart';
 
 /// `invite_to_ride_request(requestIds, parentIds)`: gives the families the
-/// parent picked on Families near you the ride request, so the Hi can go
+/// parent picked on Members near you the ride request, so the Hi can go
 /// into each ride chat and they can tap "I can help".
 /// Returns an error message to show, or null.
 Future<String?> inviteToRideRequest(

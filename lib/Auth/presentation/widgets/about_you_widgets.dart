@@ -276,7 +276,7 @@ class AboutPhotoPicker extends StatelessWidget {
             ),
             if (path == null)
               Text(
-                'Helps families recognise you',
+                'Helps members recognise you',
                 style: AppTextStyles.caption,
               ),
           ],

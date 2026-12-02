@@ -343,7 +343,7 @@ class HomeProvider extends ChangeNotifier {
     return switch (_role) {
       HomeRole.needsRides => null,
       HomeRole.both =>
-        'Here’s your family’s week: ask for a ride or offer a seat.',
+        'Here’s your week: ask for a ride or offer a seat.',
     };
   }
 

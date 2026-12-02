@@ -27,7 +27,7 @@ enum FeedbackArea {
   signUp('sign_up', 'Sign-up'),
   kids('kids', 'Members, places & activities'),
   askRide('ask_ride', 'Asking for a ride'),
-  families('families', 'Families near you'),
+  families('families', 'Members near you'),
   messages('messages', 'Messages & groups'),
   liveRide('live_ride', 'Live ride tracking'),
   driving('driving', 'Giving rides'),

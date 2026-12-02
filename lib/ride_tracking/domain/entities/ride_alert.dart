@@ -35,6 +35,10 @@ enum RideAlertKind {
     'started' ||
     'picked_up' ||
     'driver_at_pickup' ||
+    'driver_near' ||
+    'almost_there' ||
+    'ride_reminder' ||
+    'drive_reminder' ||
     'ride_overdue' => started,
     'school' ||
     'safe_zone' ||

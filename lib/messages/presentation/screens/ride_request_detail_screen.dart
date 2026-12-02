@@ -16,6 +16,7 @@ import '../providers/ride_request_detail_provider.dart';
 import '../widgets/far_pickup_check.dart';
 import '../widgets/messages_common.dart';
 import '../widgets/messages_list_widgets.dart';
+import '../widgets/request_route_card.dart';
 
 /// Route arguments for [RideRequestDetailScreen] (A7a).
 class RideRequestArgs {
@@ -286,7 +287,7 @@ class _IncomingBody extends StatelessWidget {
     final firstKid = request.kidNames.isEmpty ? null : request.kidNames.first;
     final parentLine = [
       parent?.shortName ?? name,
-      if (firstKid != null) '$firstKid’s family',
+      if (firstKid != null) 'For $firstKid',
     ].join(' · ');
     final parentMeta = [
       if (parent != null && parent.kidsAtSchool.isNotEmpty)
@@ -320,6 +321,16 @@ class _IncomingBody extends StatelessWidget {
           title: '$kids · ${request.pickupLabel} → ${request.destinationName}',
           subtitle: _when(request),
         ),
+        // Where it goes, and how far from home: is it on the way?
+        if (request.route case final route?) ...[
+          const SizedBox(height: 12),
+          RequestRouteCard(
+            route: route,
+            pickupLabel: request.pickupLabel,
+            dropoffLabel: request.destinationName,
+            toPickupMiles: request.distanceMiles,
+          ),
+        ],
         if (request.note != null) ...[
           const SizedBox(height: 12),
           _Note(request.note!),

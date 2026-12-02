@@ -107,7 +107,7 @@ Future<bool> blockUser(BuildContext context, SafetyTarget target) async {
       backgroundColor: AppColors.screen,
       title: Text('Block ${target.name}?', style: AppTextStyles.headingH3),
       content: Text(
-        'You won’t see their messages or their family card any more. '
+        'You won’t see their messages or their profile card any more. '
         'They aren’t told. You can unblock them from Profile.',
         style: AppTextStyles.body,
       ),

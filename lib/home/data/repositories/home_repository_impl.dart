@@ -66,6 +66,7 @@ class HomeRepositoryImpl implements HomeRepository {
   Future<Either<Failure, FamiliesNearMe>> getFamiliesNearMe({
     String? schoolId,
     double? radiusMiles,
+    RidePickup? pickup,
   }) async {
     final missing = _familiesMissing;
     if (missing != null) return Left(missing);
@@ -73,6 +74,7 @@ class HomeRepositoryImpl implements HomeRepository {
       final families = await _remote.getFamiliesNearMe(
         schoolId: schoolId,
         radiusMiles: radiusMiles ?? HomeApiConstants.familiesRadiusMiles,
+        pickup: pickup,
       );
       // An empty list is either "no families yet" or "no kid has a school";
       // only then is it worth asking which.

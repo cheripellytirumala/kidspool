@@ -48,14 +48,17 @@ Deno.serve(async (req) => {
   });
   if (writeErr) return json(500, { error: "otp_failed" });
 
-  if (isDemoMode()) {
+  if (await isDemoMode()) {
     return json(200, { status: "otp_sent", expiresIn: OTP_TTL_SECONDS, resendAfter: RESEND_AFTER_SECONDS, otp });
   }
 
-  const sent = await sendSms(phone, otp);
-  if (!sent) {
+  const result = await sendSms(phone, otp);
+  if (result !== "sent") {
+    // Drop the unsent code so the user isn't held by the resend gap.
     await db.from("otp_codes").delete().eq("phone", phone);
-    return json(503, { error: "sms_not_configured" });
+    return result === "not_configured"
+      ? json(503, { error: "sms_not_configured" })
+      : json(502, { error: "otp_failed" });
   }
   return json(200, { status: "otp_sent", expiresIn: OTP_TTL_SECONDS, resendAfter: RESEND_AFTER_SECONDS });
 });

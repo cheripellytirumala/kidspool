@@ -246,7 +246,7 @@ class _GroupChatViewState extends State<_GroupChatView>
     if (group.isFull) {
       showAppSnack(
         context,
-        'Groups can have up to ${group.maxMembers} families.',
+        'Groups can have up to ${group.maxMembers} members.',
       );
       return info.dispose();
     }
