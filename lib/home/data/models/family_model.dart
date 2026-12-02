@@ -16,6 +16,7 @@ abstract final class FamilyModel {
         : '$first ${lastInitial[0].toUpperCase()}.'.trim();
     final initials = (json.readString('initials') ?? '').trim();
     final distance = json['distanceMiles'];
+    final pickup = json['pickupMiles'];
     return Family(
       id: id,
       parentName: name.isEmpty ? 'A member' : name,
@@ -29,6 +30,9 @@ abstract final class FamilyModel {
       distanceMiles: distance is num
           ? distance.toDouble()
           : double.tryParse(distance?.toString() ?? ''),
+      pickupMiles: pickup is num
+          ? pickup.toDouble()
+          : double.tryParse(pickup?.toString() ?? ''),
       givesRides: json['givesRides'] == true,
       available: json['available'] == true,
       activities: [

@@ -288,7 +288,7 @@ void main() {
         expect(failure.code, HomeApiConstants.familiesNearMeMissing);
         expect(
           failure.message,
-          'Families near you isn’t set up on the server yet.',
+          'Members near you isn’t set up on the server yet.',
         );
 
         final second = await repo.getFamiliesNearMe();
@@ -306,7 +306,7 @@ void main() {
       expect(failure.code, isNot(HomeApiConstants.familiesNearMeMissing));
       expect(
         failure.message,
-        "Couldn't load families near you. Pull to refresh.",
+        "Couldn't load members near you. Pull to refresh.",
       );
       await repo.getFamiliesNearMe();
       expect(api.calls, hasLength(2));
@@ -634,7 +634,7 @@ void main() {
       expect(p.emptyState, FamiliesEmptyState.noSchool);
       expect(
         p.emptyMessage,
-        'Add your members’ place to see families going to the same places.',
+        'Add your members’ place to see members going to the same places.',
       );
 
       answer = const Right(FamiliesNearMe(families: [], hasSchool: true));
@@ -642,7 +642,7 @@ void main() {
       expect(p.emptyState, FamiliesEmptyState.noFamilies);
       expect(
         p.emptyMessage,
-        'No families from your members’ places nearby yet.',
+        'No members from the same places nearby yet.',
       );
     });
 
@@ -650,7 +650,7 @@ void main() {
       final p = provider(
         () async => const Left(
           ServerFailure(
-            'Families near you isn’t set up on the server yet.',
+            'Members near you isn’t set up on the server yet.',
             statusCode: 404,
             code: HomeApiConstants.familiesNearMeMissing,
           ),
@@ -661,7 +661,7 @@ void main() {
       expect(p.emptyState, FamiliesEmptyState.unavailable);
       expect(
         p.emptyMessage,
-        'Families near you isn’t set up on the server yet.',
+        'Members near you isn’t set up on the server yet.',
       );
     });
   });
@@ -680,6 +680,7 @@ class _FakeRepository extends HomeRepositoryImpl {
   Future<Either<Failure, FamiliesNearMe>> getFamiliesNearMe({
     String? schoolId,
     double? radiusMiles,
+    RidePickup? pickup,
   }) => _answer();
 }
 

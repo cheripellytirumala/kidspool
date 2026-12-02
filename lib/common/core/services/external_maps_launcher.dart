@@ -46,4 +46,16 @@ abstract final class ExternalMapsLauncher {
     final geoUrl = Uri.parse('geo:$lat,$lng?q=$lat,$lng');
     return launchUrl(geoUrl);
   }
+
+  /// Opens the driving route from [from] to [to] in Google Maps (app if
+  /// installed, else the browser) — to look at it, not to start navigating.
+  static Future<bool> launchDirections(GeoPoint from, GeoPoint to) {
+    final url = Uri.parse(
+      'https://www.google.com/maps/dir/?api=1'
+      '&origin=${from.latitude},${from.longitude}'
+      '&destination=${to.latitude},${to.longitude}'
+      '&travelmode=driving',
+    );
+    return launchUrl(url, mode: LaunchMode.externalApplication);
+  }
 }

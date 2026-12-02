@@ -6,7 +6,7 @@ import '../../../common/core/usecase/usecase.dart';
 import '../entities/family.dart';
 import '../repositories/home_repository.dart';
 
-/// "Families near you": other approved parents whose kids share a school
+/// "Members near you": other approved parents whose kids share a school
 /// with the user's kids, nearest first (`get_families_near_me`).
 class GetFamiliesNearMe
     implements UseCase<FamiliesNearMe, GetFamiliesNearMeParams> {
@@ -20,11 +20,15 @@ class GetFamiliesNearMe
   ) => _repository.getFamiliesNearMe(
     schoolId: params.schoolId,
     radiusMiles: params.radiusMiles,
+    pickup: params.pickup,
   );
 }
 
 class GetFamiliesNearMeParams extends Equatable {
-  const GetFamiliesNearMeParams({this.schoolId, this.radiusMiles});
+  const GetFamiliesNearMeParams({this.schoolId, this.radiusMiles, this.pickup});
+
+  /// Asking for a ride: each family's distance from this pick-up point.
+  final RidePickup? pickup;
 
   /// Only this school of the user's kids; null = all of them.
   final String? schoolId;
@@ -33,5 +37,5 @@ class GetFamiliesNearMeParams extends Equatable {
   final double? radiusMiles;
 
   @override
-  List<Object?> get props => [schoolId, radiusMiles];
+  List<Object?> get props => [schoolId, radiusMiles, pickup];
 }

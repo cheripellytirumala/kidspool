@@ -33,6 +33,7 @@ class _Home implements HomeRepository {
   Future<Either<Failure, FamiliesNearMe>> getFamiliesNearMe({
     String? schoolId,
     double? radiusMiles,
+    RidePickup? pickup,
   }) async => const Left(_offline);
 
   @override

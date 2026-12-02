@@ -455,7 +455,7 @@ class _NoHome implements HomeRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Answers Families near you with [families].
+/// Answers Members near you with [families].
 class _FamiliesHome extends _NoHome {
   _FamiliesHome(this.families);
 
@@ -465,6 +465,7 @@ class _FamiliesHome extends _NoHome {
   Future<Either<Failure, FamiliesNearMe>> getFamiliesNearMe({
     String? schoolId,
     double? radiusMiles,
+    RidePickup? pickup,
   }) async => Right(FamiliesNearMe(families: families, hasSchool: true));
 }
 
@@ -987,7 +988,7 @@ void main() {
         expect(find.text('Lincoln Elementary · 3 members'), findsOneWidget);
         expect(find.text('Owner'), findsOneWidget);
         expect(find.text('You'), findsOneWidget);
-        expect(find.text('Family of Emma & Noah'), findsOneWidget);
+        expect(find.text('Riders: Emma & Noah'), findsOneWidget);
         expect(find.text('Add members'), findsOneWidget);
 
         await tester.tap(find.byType(AppToggle));
@@ -1044,7 +1045,7 @@ void main() {
         );
       await _register(repo);
       await _pump(tester, const GroupInfoScreen(), arguments: _args);
-      expect(find.text('Groups can have up to 2 families'), findsOneWidget);
+      expect(find.text('Groups can have up to 2 members'), findsOneWidget);
       await _dispose(tester);
     });
 
@@ -1255,7 +1256,7 @@ void main() {
     expect(repo.sent.single.body, p.message);
   });
 
-  group('Start a group (Families near you)', () {
+  group('Start a group (Members near you)', () {
     FamiliesNearYouProvider provider(_GroupsRepository repo) =>
         FamiliesNearYouProvider(
           getFamiliesNearMe: GetFamiliesNearMe(_NoHome()),
@@ -1307,7 +1308,7 @@ void main() {
     });
   });
 
-  group('Families near you: tap a family, no multi-select', () {
+  group('Members near you: tap a family, no multi-select', () {
     Future<void> setUpFamilies(_GroupsRepository repo) async {
       await _register(repo);
       sl.registerFactory<FamiliesNearYouProvider>(

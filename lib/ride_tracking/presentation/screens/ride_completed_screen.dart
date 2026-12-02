@@ -334,7 +334,7 @@ class _DriverHero extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          'Thank you for helping a family today! 🙌',
+          'Thank you for helping a member today! 🙌',
           textAlign: TextAlign.center,
           style: RideTextStyles.rowLabel.copyWith(
             color: RideColors.muted,

@@ -43,7 +43,7 @@ class _GroupInfoView extends StatelessWidget {
   const _GroupInfoView();
 
   static String _fullMessage(RideGroupDetails group) =>
-      'Groups can have up to ${group.maxMembers} families';
+      'Groups can have up to ${group.maxMembers} members';
 
   Future<void> _addParents(BuildContext context) async {
     final provider = context.read<GroupInfoProvider>();

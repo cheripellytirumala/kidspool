@@ -264,7 +264,7 @@ class _AboutYouBodyState extends State<_AboutYouBody> {
       title: widget.fromProfile ? 'Your details' : 'About you',
       subtitle: widget.fromProfile
           ? null
-          : 'A few details so other families know who they’re riding with.',
+          : 'A few details so other members know who they’re riding with.',
       backgroundColor: aboutPageBackground,
       gap: 16,
       // From Profile: back to Profile. During sign-up: change the number.
@@ -331,7 +331,7 @@ class _AboutYouBodyState extends State<_AboutYouBody> {
         AboutSection(
           icon: const AppIcon(AppAssets.iconHome, size: 20),
           title: 'Home address',
-          subtitle: 'Used to find families near you. Never shown exactly.',
+          subtitle: 'Used to find members near you. Never shown exactly.',
           children: [
             Align(
               alignment: Alignment.centerLeft,

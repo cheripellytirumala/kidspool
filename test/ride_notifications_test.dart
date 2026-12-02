@@ -320,6 +320,25 @@ void main() {
       await notifications.show(_alert('a'));
       expect(local.shown, ['a']);
     });
+
+    test('with FCM registered, feed alerts post no second system '
+        'notification; after sign-out the local one is back', () async {
+      final local = _FakeLocal();
+      final notifications = build(
+        push: _FakePush(configured: true, token: 'fcm-1'),
+        local: local,
+      );
+      await notifications.init(navigatorKey: GlobalKey<NavigatorState>());
+      await notifications.onHomeShown();
+      expect(notifications.pushActive, isTrue);
+      await notifications.show(_alert('a'));
+      expect(local.shown, isEmpty);
+
+      await notifications.onSignOut();
+      expect(notifications.pushActive, isFalse);
+      await notifications.show(_alert('b'));
+      expect(local.shown, ['b']);
+    });
   });
   group('drive reminders (30 min before)', () {
     test(
@@ -362,6 +381,53 @@ void main() {
         expect(drive('x', 30).body, contains('Please make sure you start'));
       },
     );
+
+    test(
+      'with FCM active the server reminds: local ones are cancelled',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final local = _FakeLocal();
+        final n = RideNotifications(
+          local: local,
+          push: _FakePush(configured: true, token: 'fcm-1'),
+          tokens: _FakeTokens(),
+          preferences: prefs,
+          isSignedIn: () => true,
+        );
+        await n.init(navigatorKey: GlobalKey<NavigatorState>());
+        final now = DateTime(2026, 11, 12, 7, 0);
+        final far = DriveReminder(
+          requestId: 'far',
+          pickupAt: now.add(const Duration(minutes: 90)),
+          kids: 'Emma',
+          destination: 'Doon Public School',
+        );
+        // Scheduled before the token was registered…
+        await n.syncDriveReminders([far], now: now);
+        expect(local.reminders.keys, ['far']);
+        // …then FCM is on: the server sends it, the local one goes.
+        await n.onHomeShown();
+        expect(n.pushActive, isTrue);
+        await n.syncDriveReminders([far], now: now);
+        expect(local.reminders, isEmpty);
+      },
+    );
+  });
+
+  test('server-timed kinds open the ride', () {
+    for (final kind in const [
+      'driver_near',
+      'almost_there',
+      'ride_reminder',
+      'drive_reminder',
+    ]) {
+      expect(
+        RideAlertKind.fromValue(kind),
+        RideAlertKind.started,
+        reason: kind,
+      );
+    }
   });
 }
 

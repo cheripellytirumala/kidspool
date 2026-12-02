@@ -112,7 +112,7 @@ class _ChatViewState extends State<_ChatView> with WidgetsBindingObserver {
     _provider.stopPolling();
     final message = await Navigator.of(context).pushNamed(
       AppRoutes.askRide,
-      arguments: const AskRideArgs(fromChat: true),
+      arguments: AskRideArgs(fromChat: true, inviteId: _provider.other.id),
     );
     if (!mounted) return;
     _provider.startPolling();

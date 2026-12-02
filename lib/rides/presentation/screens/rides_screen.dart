@@ -24,7 +24,7 @@ import '../../../common/presentation/theme/app_system_ui.dart';
 ///
 /// * Requests — open requests sent to the user as a Ride Partner
 ///   (`get_open_requests` + pending offers), behind the "Available to help
-///   families near you" toggle (ride mode: get & give rides).
+///   members near you" toggle (ride mode: get & give rides).
 /// * Upcoming — the user's own requests and the rides they drive.
 /// * Past — finished, cancelled, expired or missed rides.
 class RidesScreen extends StatelessWidget {
@@ -135,7 +135,7 @@ class _RidesView extends StatelessWidget {
           const MessagesTabMessage(
             title: 'You’re not helping right now',
             message:
-                'Turn this on to see ride requests from families near you.',
+                'Turn this on to see ride requests from members near you.',
           ),
         );
         return _gapped(body);
@@ -157,11 +157,11 @@ class _RidesView extends StatelessWidget {
       body.add(switch (tab) {
         RidesTab.requests => const MessagesTabMessage(
           title: 'No requests right now',
-          message: 'When families near you ask for a ride, it shows up here.',
+          message: 'When members near you ask for a ride, it shows up here.',
         ),
         RidesTab.upcoming => const MessagesTabMessage(
           title: 'No upcoming rides',
-          message: 'Ask for a ride from Home, or help a family in Requests.',
+          message: 'Ask for a ride from Home, or help a member in Requests.',
         ),
         RidesTab.past => const MessagesTabMessage(
           title: 'No past rides yet',
@@ -346,7 +346,7 @@ class _Tabs extends StatelessWidget {
   }
 }
 
-/// Lime-soft pill: "Available to help families near you" + Toggle.
+/// Lime-soft pill: "Available to help members near you" + Toggle.
 class _AvailableRow extends StatelessWidget {
   const _AvailableRow({required this.value, required this.onChanged});
 
@@ -366,7 +366,7 @@ class _AvailableRow extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Available to help families near you',
+                'Available to help members near you',
                 style: RidesStyles.labelM,
               ),
             ),

@@ -1,6 +1,51 @@
 import 'package:equatable/equatable.dart';
 
+import '../../../ride_tracking/domain/entities/ride_tracking.dart'
+    show GeoPoint;
 import 'chat_person.dart';
+
+/// Where a request goes, for a Ride Partner deciding if it's on their way:
+/// both addresses and points, their own home, and the distances.
+class RequestRoute extends Equatable {
+  const RequestRoute({
+    this.pickupAddress,
+    this.pickup,
+    this.dropoffAddress,
+    this.dropoff,
+    this.home,
+    this.dropoffFromYouMiles,
+    this.tripMiles,
+  });
+
+  /// "Road Number 36, Hyderabad"; null when hidden (not invited).
+  final String? pickupAddress;
+  final GeoPoint? pickup;
+  final String? dropoffAddress;
+  final GeoPoint? dropoff;
+
+  /// The Ride Partner's own home.
+  final GeoPoint? home;
+
+  /// From the Ride Partner's home to the drop-off.
+  final double? dropoffFromYouMiles;
+
+  /// Pick-up → drop-off.
+  final double? tripMiles;
+
+  /// Both ends are known: worth a map.
+  bool get hasMap => pickup != null && dropoff != null;
+
+  @override
+  List<Object?> get props => [
+    pickupAddress,
+    pickup,
+    dropoffAddress,
+    dropoff,
+    home,
+    dropoffFromYouMiles,
+    tripMiles,
+  ];
+}
 
 /// `ride_requests.status`.
 enum RideRequestStatus {
@@ -80,7 +125,11 @@ class RideRequest extends Equatable {
     this.needsBooster = false,
     this.needsCarSeat = false,
     this.youAreBusy = false,
+    this.route,
   });
+
+  /// Ride Partner view: addresses, points and distances of the trip.
+  final RequestRoute? route;
 
   final String id;
   final bool isMine;
@@ -158,6 +207,7 @@ class RideRequest extends Equatable {
       needsBooster: needsBooster,
       needsCarSeat: needsCarSeat,
       youAreBusy: youAreBusy,
+      route: route,
     );
   }
 
@@ -182,6 +232,7 @@ class RideRequest extends Equatable {
     needsBooster,
     needsCarSeat,
     youAreBusy,
+    route,
   ];
 }
 

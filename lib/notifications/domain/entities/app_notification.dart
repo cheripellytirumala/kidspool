@@ -26,6 +26,15 @@ enum NotificationKind {
   /// The ride was ended automatically.
   rideAutoEnded('ride_auto_ended'),
 
+  /// Server-timed: the Ride Partner is a few minutes from the pick-up.
+  driverNear('driver_near'),
+
+  /// Server-timed: the riders are a few minutes from the drop-off.
+  almostThere('almost_there'),
+
+  /// Server-timed: a booked pick-up is coming up (the member's side).
+  rideReminder('ride_reminder'),
+
   // As a Ride Partner
   rideRequest('ride_request'),
   offerDeclined('offer_declined'),
@@ -35,6 +44,9 @@ enum NotificationKind {
 
   /// The member cancelled a ride the Ride Partner had booked or offered on.
   driveCancelled('drive_cancelled'),
+
+  /// Server-timed: the Ride Partner's booked pick-up is coming up.
+  driveReminder('drive_reminder'),
 
   /// A kind this app version doesn't know yet: shown, not tappable.
   other('other');

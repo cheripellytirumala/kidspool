@@ -63,7 +63,7 @@ abstract final class ApiErrorMessages {
     'group_not_found': 'This group isn’t available any more.',
     'cannot_add_member':
         'Only approved members going to the same places can join this group.',
-    'group_full': 'Groups can have up to 8 families.',
+    'group_full': 'Groups can have up to 8 members.',
     // App version
     'invalid_platform': 'This device isn’t supported.',
     'invalid_version': 'This app version isn’t recognized.',

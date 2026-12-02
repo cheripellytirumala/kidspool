@@ -24,6 +24,7 @@ abstract interface class HomeRemoteDataSource {
   Future<List<Family>> getFamiliesNearMe({
     String? schoolId,
     double radiusMiles = HomeApiConstants.familiesRadiusMiles,
+    RidePickup? pickup,
   });
 
   /// True when at least one of the user's kids has a school (`get_my_kids`).
@@ -130,21 +131,29 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
   }
 
   static const String familiesMissingMessage =
-      'Families near you isn’t set up on the server yet.';
+      'Members near you isn’t set up on the server yet.';
 
   @override
   Future<List<Family>> getFamiliesNearMe({
     String? schoolId,
     double radiusMiles = HomeApiConstants.familiesRadiusMiles,
+    RidePickup? pickup,
   }) async {
     try {
       return await _guard(
         () => _apiClient.rpc(
           HomeApiConstants.getFamiliesNearMe,
-          params: {'schoolId': ?schoolId, 'radiusMiles': radiusMiles},
+          params: {
+            'schoolId': ?schoolId,
+            'radiusMiles': radiusMiles,
+            // Asking for a ride: distances from its pick-up point.
+            'pickupLatitude': ?pickup?.latitude,
+            'pickupLongitude': ?pickup?.longitude,
+            'pickupAddressId': ?pickup?.addressId,
+          },
           parser: parseFamilies,
         ),
-        fallback: "Couldn't load families near you. Pull to refresh.",
+        fallback: "Couldn't load members near you. Pull to refresh.",
         rethrowMissing: true,
       );
     } on ServerException catch (e) {

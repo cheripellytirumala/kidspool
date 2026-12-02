@@ -13,6 +13,10 @@ class FamilyKid {
   final String schoolName;
 }
 
+/// The pick-up point of the ride being asked for: coordinates, or one of
+/// the user's saved addresses.
+typedef RidePickup = ({double? latitude, double? longitude, String? addressId});
+
 /// An activity (Funland, swim club…) a family's kids share with the
 /// user's kids. [id] is `activity:<place key>`.
 typedef FamilyActivity = ({String id, String name});
@@ -26,6 +30,7 @@ class Family {
     required this.initials,
     required this.kids,
     this.distanceMiles,
+    this.pickupMiles,
     this.givesRides = false,
     this.available = false,
     this.activities = const [],
@@ -50,6 +55,17 @@ class Family {
 
   /// Rounded to 0.1 mi; null when either home has no location.
   final double? distanceMiles;
+
+  /// Asking for a ride: from its pick-up point to this family's home
+  /// (0.1 mi); null otherwise or when unknown.
+  final double? pickupMiles;
+
+  /// "2.4 mi from pickup"; null when not asking for a ride or unknown.
+  String? get pickupLabel {
+    final miles = pickupMiles;
+    if (miles == null) return null;
+    return '${miles.toStringAsFixed(1)} mi from pickup';
+  }
 
   /// Approved driver: can give rides.
   final bool givesRides;
@@ -102,7 +118,8 @@ class Family {
       'Available to drive',
     childLabel,
     placeName,
-    distanceLabel ?? '',
+    // Asking for a ride: the pick-up distance has its own line instead.
+    if (pickupMiles == null) distanceLabel ?? '',
   ].where(_present).join(' · ');
 
   /// "Lincoln · 0.4 mi"

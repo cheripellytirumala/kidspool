@@ -82,7 +82,7 @@ class _RideGroupsView extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           groups.isEmpty
-                              ? 'Families you plan rides with'
+                              ? 'Members you plan rides with'
                               : groups.length == 1
                               ? 'You’re in 1 group'
                               : 'You’re in ${groups.length} groups',
@@ -102,7 +102,7 @@ class _RideGroupsView extends StatelessWidget {
                             child: Text(
                               provider.error ??
                                   'You’re not in any ride groups yet. Pick '
-                                      'families near you and start one.',
+                                      'members near you and start one.',
                               textAlign: TextAlign.center,
                               style: AppTextStyles.body,
                             ),

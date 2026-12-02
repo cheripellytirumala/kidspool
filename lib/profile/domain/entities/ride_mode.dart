@@ -16,7 +16,7 @@ enum RideMode {
   };
 
   String get description => switch (this) {
-    seeker => 'Ask families at your members’ places and clubs',
-    both => 'Ask for rides and help other families',
+    seeker => 'Ask members at the same places and clubs',
+    both => 'Ask for rides and help other members',
   };
 }

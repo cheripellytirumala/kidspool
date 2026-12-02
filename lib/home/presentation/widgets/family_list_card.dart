@@ -55,12 +55,38 @@ class FamilyListCard extends StatelessWidget {
                     children: [
                       Text(family.parentName, style: HomeTextStyles.familyName),
                       const SizedBox(height: 2),
-                      Text(
-                        family.detailLabel,
-                        style: HomeTextStyles.bodyM,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      if (family.detailLabel.isNotEmpty)
+                        Text(
+                          family.detailLabel,
+                          style: HomeTextStyles.bodyM,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      // Asking for a ride: how far they are from the pick-up.
+                      if (family.pickupLabel case final pickup?) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.location_on_rounded,
+                              size: 16,
+                              color: AppColors.ink,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(
+                                pickup,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: HomeTextStyles.bodyM.copyWith(
+                                  color: AppColors.ink,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),

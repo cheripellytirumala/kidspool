@@ -48,7 +48,7 @@ enum FamiliesEmptyState {
   error,
 }
 
-/// Per-screen state for "Families near you" (`get_families_near_me`).
+/// Per-screen state for "Members near you" (`get_families_near_me`).
 class FamiliesNearYouProvider extends ChangeNotifier {
   FamiliesNearYouProvider({
     required GetFamiliesNearMe getFamiliesNearMe,
@@ -67,7 +67,9 @@ class FamiliesNearYouProvider extends ChangeNotifier {
     bool Function(String userId)? isBlocked,
     Listenable? blockChanges,
     List<KidPlace> Function()? myPlaces,
+    RidePickup? Function()? ridePickup,
   }) : _getFamiliesNearMe = getFamiliesNearMe,
+       _ridePickup = ridePickup,
        _myPlaces = myPlaces,
        _isBlocked = isBlocked,
        _getMyRideGroups = getMyRideGroups,
@@ -95,6 +97,10 @@ class FamiliesNearYouProvider extends ChangeNotifier {
   }
 
   final GetFamiliesNearMe _getFamiliesNearMe;
+
+  /// Pick-up point of the ride being asked for (select mode): each family
+  /// then shows how far it lives from there.
+  final RidePickup? Function()? _ridePickup;
 
   /// Places the user's kids go to that are kept with them (activities and
   /// places picked with "Search location" on Ask for a ride). Each gets a
@@ -253,7 +259,11 @@ class FamiliesNearYouProvider extends ChangeNotifier {
       final status = await account.getMyStatus();
       _myFirstName = status.getRight().toNullable()?.firstName ?? '';
     }
-    final result = await _getFamiliesNearMe(const GetFamiliesNearMeParams());
+    final result = await _getFamiliesNearMe(
+      GetFamiliesNearMeParams(
+        pickup: _startedInSelectMode ? _ridePickup?.call() : null,
+      ),
+    );
     result.match(
       (failure) {
         _failure = failure;
@@ -303,8 +313,8 @@ class FamiliesNearYouProvider extends ChangeNotifier {
     if (_placeId == null || _families.isEmpty) return null;
     final place = _places.where((p) => p.id == _placeId).firstOrNull;
     if (place == null || countFor(place) > 0) return null;
-    return 'No families near you go to ${place.name} yet. '
-        'Pick All to see every family.';
+    return 'No members near you go to ${place.name} yet. '
+        'Pick All to see everyone.';
   }
 
   /// One school chip per school in [families], most families first.
@@ -362,13 +372,13 @@ class FamiliesNearYouProvider extends ChangeNotifier {
   String? get emptyMessage => switch (emptyState) {
     FamiliesEmptyState.none => null,
     FamiliesEmptyState.noSchool =>
-      'Add your members’ place to see families going to the same places.',
+      'Add your members’ place to see members going to the same places.',
     FamiliesEmptyState.noFamilies =>
-      'No families from your members’ places nearby yet.',
+      'No members from the same places nearby yet.',
     FamiliesEmptyState.unavailable =>
-      'Families near you isn’t set up on the server yet.',
+      'Members near you isn’t set up on the server yet.',
     FamiliesEmptyState.error =>
-      errorMessage ?? 'Couldn’t load families near you. Pull to refresh.',
+      errorMessage ?? 'Couldn’t load members near you. Pull to refresh.',
   };
 
   FamiliesMode get mode => _mode;
@@ -646,7 +656,7 @@ class FamiliesNearYouProvider extends ChangeNotifier {
       return (
         null,
         name,
-        'Pick up to $maxGroupFamilies families to say hi in a group, or ask '
+        'Pick up to $maxGroupFamilies members to say hi in a group, or ask '
             'for a ride first.',
       );
     }
@@ -743,7 +753,7 @@ class FamiliesNearYouProvider extends ChangeNotifier {
     final create = _createRideGroup;
     if (create == null || _isCreatingGroup) return (null, null);
     if (!canStartGroup) {
-      return (null, 'Pick 1 to $maxGroupFamilies families for a group.');
+      return (null, 'Pick 1 to $maxGroupFamilies members for a group.');
     }
     final place = groupPlace;
     _isCreatingGroup = true;

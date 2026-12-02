@@ -272,5 +272,114 @@ void main() {
         });
       }
     }
+
+    testWidgets('a rider card slides up their details; drag down closes', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await sl.reset();
+      sl.registerFactory<LiveTrackingProvider>(
+        () => _provider(_Repo(), _Sharing()),
+      );
+      addTearDown(sl.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          onGenerateRoute: (s) => MaterialPageRoute<void>(
+            settings: s,
+            builder: (_) => const Scaffold(),
+          ),
+          onGenerateInitialRoutes: (_) => [
+            MaterialPageRoute<void>(
+              settings: const RouteSettings(arguments: RideArgs('r2')),
+              builder: (_) => const LiveTrackingScreen(),
+            ),
+          ],
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      // Dock: the shown rider's next step, and no details yet.
+      expect(find.textContaining('· Emma'), findsOneWidget);
+      expect(find.text('Rider 2 · Emma'), findsNothing);
+
+      await tester.tap(find.text('Emma'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Rider 2 · Emma'), findsOneWidget);
+
+      await tester.fling(
+        find.text('Rider 2 · Emma'),
+        const Offset(0, 600),
+        2000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Rider 2 · Emma'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    for (final size in const [Size(390, 844), Size(320, 568)]) {
+      testWidgets(
+        'one ride (parent): peek card, details slide up and drag down at '
+        '${size.width.toInt()}x${size.height.toInt()}',
+        (tester) async {
+          tester.view.physicalSize = size;
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          await sl.reset();
+          sl.registerFactory<LiveTrackingProvider>(
+            () => _provider(
+              _Repo()..rides['r2'] = _ride('r2', 'Emma', isDriver: false),
+              _Sharing(),
+            ),
+          );
+          addTearDown(sl.reset);
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: AppTheme.light,
+              onGenerateRoute: (s) => MaterialPageRoute<void>(
+                settings: s,
+                builder: (_) => const Scaffold(),
+              ),
+              onGenerateInitialRoutes: (_) => [
+                MaterialPageRoute<void>(
+                  settings: const RouteSettings(arguments: RideArgs('r2')),
+                  builder: (_) => const LiveTrackingScreen(),
+                ),
+              ],
+            ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(tester.takeException(), isNull);
+          // Peek: no rider strip, the "Ride details" link only.
+          expect(find.textContaining('YOUR TRIP'), findsNothing);
+          expect(find.text('Ride details'), findsOneWidget);
+
+          await tester.tap(find.text('Ride details'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          // Link + the sheet's title.
+          expect(find.text('Ride details'), findsNWidgets(2));
+          expect(find.byType(BottomSheet), findsOneWidget);
+
+          await tester.fling(
+            find.byType(BottomSheet),
+            const Offset(0, 700),
+            2000,
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(find.byType(BottomSheet), findsNothing);
+          expect(tester.takeException(), isNull);
+          await tester.pumpWidget(const SizedBox());
+        },
+      );
+    }
   });
 }
