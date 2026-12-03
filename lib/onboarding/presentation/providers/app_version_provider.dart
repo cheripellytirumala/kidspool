@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../common/core/constants/app_constants.dart';
 import '../../../common/core/error/failures.dart';
@@ -16,11 +17,14 @@ class AppVersionProvider extends ChangeNotifier {
   AppVersionProvider({
     required GetAppVersion getAppVersion,
     required AccountRepository account,
+    Future<String> Function()? installedVersion,
   }) : _getAppVersion = getAppVersion,
-       _account = account;
+       _account = account,
+       _installedVersion = installedVersion ?? _readInstalledVersion;
 
   final GetAppVersion _getAppVersion;
   final AccountRepository _account;
+  final Future<String> Function() _installedVersion;
 
   ViewStatus _status = ViewStatus.initial;
   AppVersion? _appVersion;
@@ -33,20 +37,24 @@ class AppVersionProvider extends ChangeNotifier {
   String? get errorMessage => _failure?.message;
   Failure? get failure => _failure;
 
-  /// True when `check_app_version` says this build must be updated.
+  /// Mandatory: `check_app_version` says this build must be updated. The
+  /// splash stays up with an Update button.
   bool get isUpdateRequired => _appVersion?.isUpdateRequired ?? false;
+
+  /// Flexible: a newer version exists, but the user may carry on.
+  bool get isUpdateAvailable => _appVersion?.isUpdateAvailable ?? false;
 
   /// Route to open once [status] is success and no update is required.
   String get nextRoute => _nextRoute;
 
-  Future<void> fetchAppVersion({
-    String versionNumber = AppConstants.appVersionNumber,
-  }) async {
+  /// [versionNumber] overrides the installed version (tests).
+  Future<void> fetchAppVersion({String? versionNumber}) async {
     if (_status.isLoading) return;
     _setStatus(ViewStatus.loading);
 
+    final version = versionNumber ?? await _installedVersion();
     final result = await _getAppVersion(
-      GetAppVersionParams(platform: _currentDevice, appVersion: versionNumber),
+      GetAppVersionParams(platform: _currentDevice, appVersion: version),
     );
 
     final failure = result.getLeft().toNullable();
@@ -70,6 +78,18 @@ class AppVersionProvider extends ChangeNotifier {
       }
       return AppRoutes.phoneNumber;
     }, OnboardingRoute.of);
+  }
+
+  /// The installed build's `x.y.z` (pubspec `version`, without `+build`),
+  /// so the check never drifts from what is actually on the phone.
+  static Future<String> _readInstalledVersion() async {
+    try {
+      final version = (await PackageInfo.fromPlatform()).version.trim();
+      if (version.isNotEmpty) return version;
+    } catch (_) {
+      // No platform plugin (tests): use the bundled constant.
+    }
+    return AppConstants.appVersionNumber;
   }
 
   String get _currentDevice => defaultTargetPlatform == TargetPlatform.iOS

@@ -140,15 +140,15 @@ flutter_launcher_icons:
   min_sdk_android: 21
 
 # Native launch screen — regenerate with `dart run flutter_native_splash:create`.
-# Matches the start of the Flutter splash animation (assets/images/splash.gif):
-# its lime background (#BEF32D) with the route mark centered.
+# Matches the first frame of the Flutter splash animation
+# (assets/images/splash.gif, RideHuddleAI 2s HD): plain theme lime (AppColors.lime #C7FF2E), no logo.
+# Android 12+ always shows an icon on its launch screen, so it keeps one.
 flutter_native_splash:
-  color: "#BEF32D"
-  image: assets/brand/splash_logo.png
+  color: "#C7FF2E"
   android_gravity: center
   ios_content_mode: center
   fullscreen: false
   android_12:
-    color: "#BEF32D"
+    color: "#C7FF2E"
     image: assets/brand/splash_android12.png
-    icon_background_color: "#BEF32D"
+    icon_background_color: "#C7FF2E"

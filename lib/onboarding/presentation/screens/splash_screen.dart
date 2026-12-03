@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../common/core/constants/app_constants.dart';
+import '../../../common/core/services/store_launcher.dart';
 import '../../../common/presentation/state/view_state.dart';
 import '../../../common/presentation/theme/app_colors.dart';
 import '../../../common/presentation/theme/app_text_styles.dart';
@@ -15,13 +18,31 @@ import '../../../common/presentation/theme/app_system_ui.dart';
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
-  /// The intro: the route line draws itself, becomes the app icon with
-  /// "RideHuddleAI", then cars drive along the road. 360×640, 4 s, loops.
+  /// The intro (RideHuddleAI 2s HD, near-lime shades snapped to
+  /// [AppColors.lime]): a car does its pickups while the route draws itself,
+  /// ending on the app icon with "RideHuddleAI" by the gate, then fades back
+  /// to lime. 720×1280, 93 frames (mostly 20 ms; frame 86 holds 160 ms) =
+  /// 2 s, loops.
   static const String animation = 'assets/images/splash.gif';
 
   /// The animation's background (also the native launch screen's, so the
   /// hand-off from the OS splash is seamless).
-  static const Color background = Color(0xFFBEF32D);
+  static const Color background = AppColors.lime;
+
+  /// Mandatory update: opens the store listing.
+  static const Key updateNowKey = Key('splash_update_now');
+
+  /// The app moves on once this frame of [animation] has been shown: 1.72 s
+  /// in, the held frame with the gate and the "RideHuddleAI" name fully on
+  /// screen, just before the fade. Counted from frames actually displayed,
+  /// so a slow start or a slow phone never cuts the ending off.
+  static const int introEndFrame = 86;
+
+  /// Used instead of frame counting if the animation can't be shown.
+  static const Duration introLength = Duration(milliseconds: 1720);
+
+  /// Never wait longer than this for the intro (e.g. a very slow decoder).
+  static const Duration maximumDisplay = Duration(seconds: 6);
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -42,26 +63,90 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_introStream != null) return;
+    // Same provider and configuration as the Image below, so this listens
+    // to the very frames being shown.
+    _introStream = const AssetImage(
+      SplashScreen.animation,
+    ).resolve(createLocalImageConfiguration(context));
+    _introListener = ImageStreamListener(_onIntroFrame, onError: _onIntroError);
+    _introStream!.addListener(_introListener!);
+    _introCap = Timer(SplashScreen.maximumDisplay, _finishIntro);
+  }
+
+  @override
   void dispose() {
     _provider.removeListener(_onStatusChanged);
+    _stopWatchingIntro();
+    _introCap?.cancel();
+    _introFallback?.cancel();
     super.dispose();
   }
 
-  /// The intro plays through once before moving on (50 frames × 80 ms). A
-  /// slower version check keeps it looping, as the loading indicator.
-  static const Duration minimumDisplay = Duration(milliseconds: 4000);
-
-  final Stopwatch _shown = Stopwatch()..start();
+  // The intro plays up to [SplashScreen.introEndFrame] before moving on. A
+  // slower version check keeps it looping, as the loading indicator.
+  final Completer<void> _introPlayed = Completer<void>();
+  ImageStream? _introStream;
+  ImageStreamListener? _introListener;
+  Timer? _introCap;
+  Timer? _introFallback;
+  int _framesShown = 0;
   bool _leaving = false;
+
+  void _onIntroFrame(ImageInfo frame, bool synchronousCall) {
+    frame.dispose();
+    _framesShown++;
+    if (_framesShown > SplashScreen.introEndFrame) _finishIntro();
+  }
+
+  /// Animation missing or undecodable: fall back to the clock.
+  void _onIntroError(Object error, StackTrace? stackTrace) {
+    _stopWatchingIntro();
+    _introFallback ??= Timer(SplashScreen.introLength, _finishIntro);
+  }
+
+  void _finishIntro() {
+    _stopWatchingIntro();
+    _introCap?.cancel();
+    _introFallback?.cancel();
+    if (!_introPlayed.isCompleted) _introPlayed.complete();
+  }
+
+  void _stopWatchingIntro() {
+    final listener = _introListener;
+    if (listener != null) _introStream?.removeListener(listener);
+    _introListener = null;
+  }
 
   Future<void> _onStatusChanged() async {
     if (!mounted || _leaving || !_provider.status.isSuccess) return;
-    if (_provider.isUpdateRequired) return; // Stay here: update message.
+    // Mandatory update: stay here, the footer shows the Update button.
+    if (_provider.isUpdateRequired) return;
     _leaving = true;
-    final wait = minimumDisplay - _shown.elapsed;
-    if (wait > Duration.zero) await Future<void>.delayed(wait);
+    await _introPlayed.future;
     if (!mounted) return;
+    // Flexible update: offer it once per launch, then carry on either way.
+    if (_provider.isUpdateAvailable) {
+      await _offerUpdate();
+      if (!mounted) return;
+    }
     Navigator.of(context).pushReplacementNamed(_provider.nextRoute);
+  }
+
+  Future<void> _offerUpdate() async {
+    final version = _provider.appVersion;
+    if (version == null) return;
+    final update = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => _OptionalUpdateDialog(
+        message: version.message,
+        latestVersion: version.latestVersion,
+      ),
+    );
+    if (update == true) await StoreLauncher.open(version.storeUrl);
   }
 
   @override
@@ -140,13 +225,17 @@ class _Footer extends StatelessWidget {
                   color: AppColors.textOnDark,
                 ),
               ),
-              const SizedBox(height: 8),
-              SelectableText(
-                provider.appVersion?.storeUrl ?? '',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.caption.copyWith(color: AppColors.lime),
+              const SizedBox(height: 4),
+              TextButton(
+                key: SplashScreen.updateNowKey,
+                onPressed: () =>
+                    StoreLauncher.open(provider.appVersion?.storeUrl ?? ''),
+                child: Text(
+                  'Update now',
+                  style: AppTextStyles.label.copyWith(color: AppColors.lime),
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 4),
             ],
             if (provider.status.isFailure) ...[
               Text(
@@ -173,6 +262,44 @@ class _Footer extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Flexible update: "Update" (pops true) or "Not now" (pops false).
+class _OptionalUpdateDialog extends StatelessWidget {
+  const _OptionalUpdateDialog({
+    required this.message,
+    required this.latestVersion,
+  });
+
+  final String message;
+  final String latestVersion;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Update available', style: AppTextStyles.title),
+      content: Text(
+        latestVersion.isEmpty ? message : '$message\n\nVersion $latestVersion',
+        style: AppTextStyles.body,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(
+            'Not now',
+            style: AppTextStyles.label.copyWith(color: AppColors.textSecondary),
+          ),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(
+            'Update',
+            style: AppTextStyles.label.copyWith(color: AppColors.textPrimary),
+          ),
+        ),
+      ],
     );
   }
 }

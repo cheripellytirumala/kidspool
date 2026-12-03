@@ -14,6 +14,7 @@ import 'package:kidspool/common/core/network/dio_client.dart';
 import 'package:kidspool/onboarding/data/data_sources/local/app_version_local_data_source.dart';
 import 'package:kidspool/onboarding/data/data_sources/remote/app_version_remote_data_source.dart';
 import 'package:kidspool/onboarding/data/repositories/app_version_repository_impl.dart';
+import 'package:kidspool/onboarding/domain/entities/app_version.dart';
 import 'package:kidspool/onboarding/domain/usecases/get_app_version.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -107,8 +108,37 @@ void main() {
         _params,
       )).getOrElse((f) => throw f);
       expect(entity.isUpdateRequired, isTrue);
+      expect(entity.isUpdateAvailable, isFalse);
       expect(entity.minSupportedVersion, '2.0.0');
+      expect(entity.latestVersion, '2.0.0');
       expect(entity.message, 'Please update.');
+    });
+
+    test('optional_update maps to a flexible update', () async {
+      final (repo, _) = await _build(
+        (_) => _json({
+          'status': 'optional_update',
+          'minSupportedVersion': '1.0.0',
+          'latestVersion': '1.2.0',
+          'storeUrl': 'https://apps.apple.com/app/id1',
+        }),
+      );
+      final entity = (await repo.getAppVersion(
+        _params,
+      )).getOrElse((f) => throw f);
+      expect(entity.updateType, AppUpdateType.optional);
+      expect(entity.isUpdateAvailable, isTrue);
+      expect(entity.isUpdateRequired, isFalse);
+      expect(entity.latestVersion, '1.2.0');
+      expect(entity.message, contains('new version'));
+    });
+
+    test('an unknown status never blocks the app', () async {
+      final (repo, _) = await _build((_) => _json({'status': 'beta_only'}));
+      final entity = (await repo.getAppVersion(
+        _params,
+      )).getOrElse((f) => throw f);
+      expect(entity.updateType, AppUpdateType.none);
     });
 
     test('malformed body becomes ParsingFailure', () async {
