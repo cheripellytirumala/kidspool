@@ -56,8 +56,8 @@ android {
         applicationId = "com.nfc.ridehuddleai"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = 1
-        versionName = "1.0.1"
+        versionCode = 2
+        versionName = "1.0.2"
         manifestPlaceholders["mapsApiKey"] = mapsApiKey
         manifestPlaceholders["placesApiKey"] = placesApiKey
     }
