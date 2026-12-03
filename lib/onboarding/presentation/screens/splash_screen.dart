@@ -18,28 +18,28 @@ import '../../../common/presentation/theme/app_system_ui.dart';
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
-  /// The intro (RideHuddleAI 2s HD, near-lime shades snapped to
-  /// [AppColors.lime]): a car does its pickups while the route draws itself,
-  /// ending on the app icon with "RideHuddleAI" by the gate, then fades back
-  /// to lime. 720×1280, 93 frames (mostly 20 ms; frame 86 holds 160 ms) =
-  /// 2 s, loops.
+  /// The intro (Ridehuddleai connect 2s HD v2, new brand: navy + green on
+  /// white): a car does its pickups while the circle connects, ending on the
+  /// green pin logo with "Ridehuddleai · Ride with your circle" by the gate,
+  /// then fades out. 720×1280, 100 frames × 20 ms = 2 s, loops.
   static const String animation = 'assets/images/splash.gif';
 
-  /// The animation's background (also the native launch screen's, so the
-  /// hand-off from the OS splash is seamless).
-  static const Color background = AppColors.lime;
+  /// The animation's background, white (also the native launch screen's,
+  /// so the hand-off from the OS splash is seamless).
+  static const Color background = AppColors.screen;
 
   /// Mandatory update: opens the store listing.
   static const Key updateNowKey = Key('splash_update_now');
 
-  /// The app moves on once this frame of [animation] has been shown: 1.72 s
-  /// in, the held frame with the gate and the "RideHuddleAI" name fully on
-  /// screen, just before the fade. Counted from frames actually displayed,
-  /// so a slow start or a slow phone never cuts the ending off.
-  static const int introEndFrame = 86;
+  /// The app moves on once this frame of [animation] has been shown: 1.86 s
+  /// in, the last frame with the pin logo, name and tagline fully on screen
+  /// (held still from frame 85), just before the fade. Counted from frames
+  /// actually displayed, so a slow start or a slow phone never cuts the
+  /// ending off.
+  static const int introEndFrame = 93;
 
   /// Used instead of frame counting if the animation can't be shown.
-  static const Duration introLength = Duration(milliseconds: 1720);
+  static const Duration introLength = Duration(milliseconds: 1860);
 
   /// Never wait longer than this for the intro (e.g. a very slow decoder).
   static const Duration maximumDisplay = Duration(seconds: 6);

@@ -128,27 +128,30 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 
-# App icon — regenerate with `dart run flutter_launcher_icons`
-# (source PNGs: `flutter test tool/generate_brand_images_test.dart`).
+# App icon — regenerate with `dart run flutter_launcher_icons`.
+# Source PNGs: the new brand pin (navy + green on white), cut from the
+# Ridehuddleai logo without the wordmark. Do NOT run
+# tool/generate_brand_images_test.dart: it draws the old route mark and
+# would overwrite these.
 flutter_launcher_icons:
   image_path: assets/brand/app_icon.png
   android: true
   ios: true
   remove_alpha_ios: true
-  adaptive_icon_background: "#C7FF2E"
+  adaptive_icon_background: "#FFFFFF"
   adaptive_icon_foreground: assets/brand/app_icon_foreground.png
   min_sdk_android: 21
 
 # Native launch screen — regenerate with `dart run flutter_native_splash:create`.
 # Matches the first frame of the Flutter splash animation
-# (assets/images/splash.gif, RideHuddleAI 2s HD): plain theme lime (AppColors.lime #C7FF2E), no logo.
+# (assets/images/splash.gif, Ridehuddleai connect 2s HD): plain white, no logo.
 # Android 12+ always shows an icon on its launch screen, so it keeps one.
 flutter_native_splash:
-  color: "#C7FF2E"
+  color: "#FFFFFF"
   android_gravity: center
   ios_content_mode: center
   fullscreen: false
   android_12:
-    color: "#C7FF2E"
+    color: "#FFFFFF"
     image: assets/brand/splash_android12.png
-    icon_background_color: "#C7FF2E"
+    icon_background_color: "#FFFFFF"
